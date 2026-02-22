@@ -1,0 +1,29 @@
+﻿{% extends "base.html" %}
+{% block content %}
+<section class="section">
+  <div class="container" style="max-width: 620px;">
+    <div class="dash-card">
+      <h1 class="section__title" style="font-size: 28px; margin-bottom: 14px;">Register as SME</h1>
+      <form method="post" action="{{ url_for('auth.register_sme_post') }}" class="auth-form">
+        <label>Company name</label>
+        <input class="input" name="company_name" required>
+
+        <label>Email</label>
+        <input class="input" name="email" type="email" required>
+
+        <label>Password</label>
+        <div class="password-field">
+          <input id="register_sme_password" class="input" name="password" type="password" required>
+          <button class="password-toggle" type="button" aria-controls="register_sme_password" aria-label="Show password">Show</button>
+        </div>
+
+        <button class="btn btn--primary" style="width:100%;" type="submit">Create SME account</button>
+      </form>
+
+      <div style="margin-top: 14px;">
+        <a href="{{ url_for('auth.login') }}">Already have an account? Login</a>
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}

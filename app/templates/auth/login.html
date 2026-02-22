@@ -1,0 +1,28 @@
+﻿{% extends "base.html" %}
+{% block content %}
+<section class="section">
+  <div class="container" style="max-width: 560px;">
+    <div class="dash-card">
+      <h1 class="section__title" style="font-size: 28px; margin-bottom: 14px;">Login</h1>
+      <form method="post" action="{{ url_for('auth.login_post') }}" class="auth-form">
+        <input type="hidden" name="k" value="{{ request.args.get('k', '') }}">
+        <label>Email</label>
+        <input class="input" name="email" type="email" required>
+
+        <label>Password</label>
+        <div class="password-field">
+          <input id="login_password" class="input" name="password" type="password" required>
+          <button class="password-toggle" type="button" aria-controls="login_password" aria-label="Show password">Show</button>
+        </div>
+
+        <button class="btn btn--primary" style="width:100%;" type="submit">Login</button>
+      </form>
+
+      <div style="margin-top: 14px; display: flex; gap: 12px; flex-wrap: wrap;">
+        <a href="{{ url_for('auth.register_student') }}">Register as Student</a>
+        <a href="{{ url_for('auth.register_sme') }}">Register as SME</a>
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}

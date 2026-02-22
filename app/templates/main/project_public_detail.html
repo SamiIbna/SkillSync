@@ -1,0 +1,31 @@
+{% extends "index.html" %}
+{% block title %}{{ project.title }} | SkillSync{% endblock %}
+{% block content %}
+
+<a href="{{ url_for('main.public_projects') }}" class="text-decoration-none">&larr; Back</a>
+
+<div class="mt-3 border rounded-3 p-4">
+  <h1 class="h4 fw-bold">{{ project.title }}</h1>
+  <div class="text-muted small">{{ project.mode|capitalize }} • {{ project.duration or "Flexible" }} • Status: {{ project.status }}</div>
+
+  <hr>
+
+  <div class="fw-semibold">Description</div>
+  <p class="mt-2">{{ project.description }}</p>
+
+  <div class="fw-semibold mt-3">Required skills</div>
+  <div class="small">{{ project.required_skills or "Not specified" }}</div>
+
+  <div class="mt-4 d-flex flex-wrap gap-2">
+    {% if current_user.is_authenticated and current_user.role == 'student' %}
+      <a class="btn btn-dark" href="{{ url_for('student.project_detail', project_id=project.id) }}">Apply (Student)</a>
+    {% elif not current_user.is_authenticated %}
+      <a class="btn btn-dark" href="{{ url_for('auth.login') }}">Login to Apply</a>
+      <a class="btn btn-outline-dark" href="{{ url_for('auth.register_student') }}">Register as Student</a>
+    {% else %}
+      <span class="text-muted small">Only Student accounts can apply.</span>
+    {% endif %}
+  </div>
+</div>
+
+{% endblock %}

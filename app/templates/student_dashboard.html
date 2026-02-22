@@ -1,0 +1,63 @@
+﻿{% extends "base.html" %}
+{% block content %}
+
+<section class="dash">
+  <div class="dash__layout container">
+    <aside class="sidebar" aria-label="Student sidebar">
+      <div class="sidebar__title">Student</div>
+      <a class="side-link is-active" href="#">Dashboard</a>
+      <a class="side-link" href="#">Projects</a>
+      <a class="side-link" href="#">Certificates</a>
+      <a class="side-link" href="#">Feedback</a>
+      <a class="side-link" href="#">Settings</a>
+    </aside>
+
+    <div class="dash__main">
+      <div class="topbar">
+        <div>
+          <h1 class="dash__title">Dashboard</h1>
+          <p class="muted">Your progress, recommendations, and certificates.</p>
+        </div>
+        <div class="topbar__right">
+          <button class="icon-btn" aria-label="Notifications">&#128276;</button>
+          <div class="avatar" aria-label="Profile">S</div>
+        </div>
+      </div>
+
+      <div class="dash-grid">
+        <div class="dash-card">
+          <div class="dash-card__label muted">Skill Score</div>
+          <div class="dash-card__big">82</div>
+          <div class="mini-bar"></div>
+        </div>
+        <div class="dash-card">
+          <div class="dash-card__label muted">Active Projects</div>
+          <div class="dash-card__big">2</div>
+          <div class="muted">1 due this week</div>
+        </div>
+        <div class="dash-card">
+          <div class="dash-card__label muted">Certificates</div>
+          <div class="dash-card__big">3</div>
+          <div class="muted">Download anytime</div>
+        </div>
+
+        <div class="dash-card dash-card--wide">
+          <h2 class="dash-card__title">Recommended projects</h2>
+          <div class="mini-list">
+            <div class="mini-item"></div>
+            <div class="mini-item"></div>
+            <div class="mini-item"></div>
+          </div>
+        </div>
+
+        <div class="dash-card dash-card--wide">
+          <h2 class="dash-card__title">Feedback summary</h2>
+          <p class="muted">Average rating, comments, strengths to improve.</p>
+          <div class="mini-bar"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+{% endblock %}

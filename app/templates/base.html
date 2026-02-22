@@ -1,0 +1,98 @@
+﻿<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>{{ title if title else "SkillSync" }}</title>
+
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/styles.css') }}">
+  <script defer src="{{ url_for('static', filename='js/main.js') }}"></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+
+  <header class="header">
+    <div class="container header__inner">
+      <a class="brand" href="{{ url_for('main.home') }}">
+        <span class="brand__mark">SS</span>
+        <span class="brand__name">SkillSync</span>
+      </a>
+
+      <nav class="nav" aria-label="Primary">
+        <a href="{{ url_for('main.home') }}" class="nav__link">Home</a>
+        <a href="{{ url_for('main.public_projects') }}" class="nav__link">Browse Projects</a>
+        <a href="{{ url_for('main.home') }}#how" class="nav__link">How it works</a>
+        <a href="{{ url_for('main.home') }}#faq" class="nav__link">FAQ</a>
+      </nav>
+
+      <div class="header__actions">
+        {% if current_user.is_authenticated %}
+          {% if current_user.role == 'student' %}
+            <a class="btn btn--ghost" href="{{ url_for('student.dashboard') }}">Student</a>
+          {% elif current_user.role == 'sme' %}
+            <a class="btn btn--ghost" href="{{ url_for('sme.dashboard') }}">SME</a>
+          {% elif current_user.role == 'admin' %}
+            {% if not admin_require_key %}
+              <a class="btn btn--ghost" href="{{ url_for('admin.dashboard') }}">Admin</a>
+            {% elif request.args.get('k') %}
+              <a class="btn btn--ghost" href="{{ url_for('admin.dashboard', k=request.args.get('k')) }}">Admin</a>
+            {% endif %}
+          {% endif %}
+          <a class="btn btn--primary" href="{{ url_for('auth.logout') }}">Logout</a>
+        {% else %}
+          <a class="btn btn--ghost" href="{{ url_for('auth.login') }}">Login</a>
+          <a class="btn btn--primary" href="{{ url_for('auth.register_student') }}">Register</a>
+        {% endif %}
+      </div>
+    </div>
+  </header>
+
+  <main id="main">
+    <div class="container" style="padding-top: 12px;">
+      {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+          {% for category, message in messages %}
+            <div class="flash flash--{{ category }}">{{ message }}</div>
+          {% endfor %}
+        {% endif %}
+      {% endwith %}
+    </div>
+    {% block content %}{% endblock %}
+  </main>
+
+  <footer class="footer">
+    <div class="container footer__grid">
+      <div>
+        <div class="brand brand--footer">
+          <span class="brand__mark">SS</span>
+          <span class="brand__name">SkillSync</span>
+        </div>
+        <p class="muted">Micro-internships that build real portfolios.</p>
+      </div>
+
+      <div>
+        <div class="footer__title">Platform</div>
+        <a class="footer__link" href="{{ url_for('main.public_projects') }}">Browse</a>
+        <a class="footer__link" href="{{ url_for('main.home') }}#how">How it works</a>
+      </div>
+
+      <div>
+        <div class="footer__title">Company</div>
+        <a class="footer__link" href="{{ url_for('main.contact') }}">Contact</a>
+        <a class="footer__link" href="{{ url_for('main.privacy') }}">Privacy</a>
+        <a class="footer__link" href="{{ url_for('main.terms') }}">Terms</a>
+      </div>
+
+      <div>
+        <div class="footer__title">Newsletter</div>
+        <form class="newsletter" action="#" method="post">
+          <label class="sr-only" for="email">Email</label>
+          <input id="email" class="input" placeholder="Email address" />
+          <button class="btn btn--primary" type="button">Join</button>
+        </form>
+      </div>
+    </div>
+    <div class="container footer__bottom muted">&copy; 2026 SkillSync</div>
+  </footer>
+</body>
+</html>

@@ -1,0 +1,28 @@
+﻿{% extends "base.html" %}
+{% block content %}
+<section class="section">
+  <div class="container">
+    <h1 class="section__title">Admin Dashboard</h1>
+
+    <div class="dash-grid" style="margin-top: 10px;">
+      <div class="dash-card">
+        <div class="dash-card__label muted">Total Users</div>
+        <div class="dash-card__big">{{ user_count }}</div>
+      </div>
+      <div class="dash-card">
+        <div class="dash-card__label muted">Total Projects</div>
+        <div class="dash-card__big">{{ project_count }}</div>
+      </div>
+      <div class="dash-card">
+        <div class="dash-card__label muted">Open Projects</div>
+        <div class="dash-card__big">{{ open_count }}</div>
+      </div>
+    </div>
+
+    <div style="display:flex; gap:10px; margin-top:14px; flex-wrap:wrap;">
+      <a class="btn btn--secondary" href="{{ url_for('admin.users', k=request.args.get('k')) }}">Manage Users</a>
+      <a class="btn btn--secondary" href="{{ url_for('admin.projects', k=request.args.get('k')) }}">Manage Projects</a>
+    </div>
+  </div>
+</section>
+{% endblock %}

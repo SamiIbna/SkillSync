@@ -1,0 +1,28 @@
+{% extends "index.html" %}
+{% block title %}Feedback | SkillSync{% endblock %}
+{% block content %}
+<h1 class="h4 mb-3">Feedback</h1>
+<p class="text-muted">Project: <strong>{{ application.project.title }}</strong></p>
+<p class="text-muted">Student User ID: {{ application.student_user_id }} · Status: <span class="badge bg-dark">{{ application.status }}</span></p>
+
+<form method="post" action="{{ url_for('sme.feedback_post', application_id=application.id) }}">
+  <div class="mb-3">
+    <label class="form-label">Strengths</label>
+    <textarea class="form-control" name="strengths" rows="3">{{ feedback.strengths if feedback else '' }}</textarea>
+  </div>
+  <div class="mb-3">
+    <label class="form-label">Improvements</label>
+    <textarea class="form-control" name="improvements" rows="3">{{ feedback.improvements if feedback else '' }}</textarea>
+  </div>
+  <div class="mb-3">
+    <label class="form-label">Outcome / Impact</label>
+    <textarea class="form-control" name="outcome" rows="3">{{ feedback.outcome if feedback else '' }}</textarea>
+  </div>
+  <button class="btn btn-dark" type="submit">Save Feedback</button>
+  <a class="btn btn-outline-dark" href="{{ url_for('sme.applicants', project_id=application.project.id) }}">Back</a>
+</form>
+
+<p class="text-muted small mt-3 mb-0">
+Tip: You can mark the application as <strong>completed</strong> in the Applicants page to issue the certificate automatically.
+</p>
+{% endblock %}

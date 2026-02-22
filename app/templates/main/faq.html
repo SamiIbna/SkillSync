@@ -1,0 +1,33 @@
+{% extends "index.html" %}
+{% block title %}FAQ | SkillSync{% endblock %}
+{% block content %}
+<h1 class="h3 fw-bold">FAQ</h1>
+
+<div class="accordion mt-3" id="faq">
+  <div class="accordion-item">
+    <h2 class="accordion-header">
+      <button class="accordion-button" type="button" data-bs-toggle="collapse" data-bs-target="#q1">
+        Is this a real platform?
+      </button>
+    </h2>
+    <div id="q1" class="accordion-collapse collapse show" data-bs-parent="#faq">
+      <div class="accordion-body">
+        This is a working prototype built as a university final-year project.
+      </div>
+    </div>
+  </div>
+
+  <div class="accordion-item">
+    <h2 class="accordion-header">
+      <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#q2">
+        Do I need to pay?
+      </button>
+    </h2>
+    <div id="q2" class="accordion-collapse collapse" data-bs-parent="#faq">
+      <div class="accordion-body">
+        No. Payments are out of scope for the prototype.
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

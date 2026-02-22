@@ -1,0 +1,59 @@
+{% extends "index.html" %}
+{% block title %}Applicants | SkillSync{% endblock %}
+{% block content %}
+<h1 class="h4 mb-2">Applicants</h1>
+<p class="text-muted">Project: <strong>{{ project.title }}</strong></p>
+
+<table class="table table-sm align-middle">
+  <thead>
+    <tr>
+      <th>Student</th>
+      <th>Status</th>
+      <th>Applied</th>
+      <th>Actions</th>
+      <th>Feedback</th>
+    </tr>
+  </thead>
+  <tbody>
+    {% for a in applications %}
+      {% set s = students.get(a.student_user_id) %}
+      <tr>
+        <td>{{ s.name if s else a.student_user_id }}</td>
+        <td><span class="badge bg-dark">{{ a.status }}</span></td>
+        <td class="text-muted small">{{ a.created_at.strftime('%Y-%m-%d') }}</td>
+        <td>
+          <form class="d-flex gap-2" method="post" action="{{ url_for('sme.update_application_status', application_id=a.id) }}">
+            <select class="form-select form-select-sm" name="status">
+              {% for st in ['pending','accepted','rejected','completed','shortlisted','submitted'] %}
+                <option value="{{ st }}" {% if a.status==st %}selected{% endif %}>{{ st }}</option>
+              {% endfor %}
+            </select>
+            <button class="btn btn-sm btn-dark" type="submit">Update</button>
+          </form>
+        </td>
+        <td>
+          <a href="{{ url_for('sme.feedback_form', application_id=a.id) }}">Open</a>
+        </td>
+      </tr>
+    {% else %}
+      <tr><td colspan="5" class="text-muted">No applicants yet.</td></tr>
+    {% endfor %}
+  </tbody>
+</table>
+
+{% if pagination and pagination.pages > 1 %}
+  <nav class="mt-3">
+    <ul class="pagination pagination-sm">
+      {% if pagination.has_prev %}
+        <li class="page-item"><a class="page-link" href="{{ url_for('sme.applicants', project_id=project.id, page=pagination.prev_num) }}">Previous</a></li>
+      {% endif %}
+      <li class="page-item disabled"><span class="page-link">Page {{ pagination.page }} of {{ pagination.pages }}</span></li>
+      {% if pagination.has_next %}
+        <li class="page-item"><a class="page-link" href="{{ url_for('sme.applicants', project_id=project.id, page=pagination.next_num) }}">Next</a></li>
+      {% endif %}
+    </ul>
+  </nav>
+{% endif %}
+
+<a class="btn btn-outline-dark btn-sm" href="{{ url_for('sme.projects') }}">Back to Projects</a>
+{% endblock %}

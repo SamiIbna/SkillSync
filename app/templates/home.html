@@ -1,0 +1,309 @@
+﻿{% extends "base.html" %}
+{% block content %}
+
+<section class="hero">
+  <div class="container hero__grid">
+    <div class="hero__copy">
+      <div class="pill" aria-label="Product highlights">
+        Local AI matching - Structured feedback - Certification
+      </div>
+
+      <h1 class="hero__title">
+        Launch your career with <span class="accent">Micro-Internships</span>
+      </h1>
+
+      <p class="hero__subtitle">
+        Short-term, paid tasks for university students. Build your portfolio, gain real-world experience,
+        and get certified by SMEs.
+      </p>
+
+      <div class="role-toggle" role="tablist" aria-label="Choose role">
+        <button class="role-toggle__btn is-active" data-role="student" role="tab" aria-selected="true">For Students</button>
+        <button class="role-toggle__btn" data-role="sme" role="tab" aria-selected="false">For SMEs</button>
+      </div>
+
+      <div class="hero__cta">
+        <a class="btn btn--primary" id="primaryCta" href="{{ url_for('main.public_projects') }}">Browse Projects</a>
+        <a class="btn btn--secondary" id="secondaryCta" href="{{ url_for('main.sme_dashboard_preview') }}">Post a Task (SME)</a>
+      </div>
+
+      <div class="hero__trust">
+        <div class="trust-item">2-minute apply</div>
+        <div class="trust-item">structured feedback</div>
+        <div class="trust-item">certificate issued</div>
+      </div>
+    </div>
+
+    <div class="hero__visual" aria-hidden="true">
+      <div class="glass">
+        <div class="glass__top">
+          <div class="dot"></div><div class="dot"></div><div class="dot"></div>
+          <div class="glass__title">Preview</div>
+        </div>
+
+        <div class="glass__content" id="previewPanel">
+          <div class="preview-card">
+            <div class="preview-card__title">Recommended for you</div>
+            <div class="preview-row">
+              <div class="badge">Python</div>
+              <div class="badge badge--teal">87% match</div>
+            </div>
+            <div class="mini-list">
+              <div class="mini-item"></div>
+              <div class="mini-item"></div>
+              <div class="mini-item"></div>
+            </div>
+          </div>
+
+          <div class="preview-card">
+            <div class="preview-card__title">Feedback status</div>
+            <div class="mini-kpi">
+              <div class="kpi-num">4.8</div>
+              <div class="kpi-label">Avg rating</div>
+            </div>
+            <div class="mini-bar"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="hero__bg"></div>
+</section>
+
+<section class="section problem">
+  <div class="container">
+    <h2 class="section__title">Why SkillSync exists</h2>
+    <p class="section__subtitle">Clear, short tasks that reduce risk for SMEs and create proof for students.</p>
+
+    <div class="two-col">
+      <div class="panel">
+        <h3>For Students</h3>
+        <p class="muted">No experience? No problem. Build real portfolio work fast with structured feedback.</p>
+        <img class="panel__img" src="{{ url_for('static', filename='img/help_students.png') }}" alt="Students benefit illustration">
+      </div>
+      <div class="panel">
+        <h3>For SMEs</h3>
+        <p class="muted">Hiring is slow and expensive. Post micro-projects with clear deliverables and get results.</p>
+        <img class="panel__img" src="{{ url_for('static', filename='img/help_smes.png') }}" alt="SMEs benefit illustration">
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="section how" id="how">
+  <div class="container">
+    <h2 class="section__title">How SkillSync works</h2>
+    <p class="section__subtitle">A simple, transparent process designed for students and SMEs.</p>
+
+    <div class="steps">
+      <div class="step-card">
+        <div class="step-num">1</div>
+        <div class="step-body">
+          <h3>SMEs post tasks</h3>
+          <p class="muted">Post 3-14 day micro-projects with clear deliverables.</p>
+          <div class="img-wrap">
+            <img src="{{ url_for('static', filename='img/sme_post.png') }}" alt="SMEs post tasks">
+          </div>
+        </div>
+      </div>
+
+      <div class="step-card">
+        <div class="step-num">2</div>
+        <div class="step-body">
+          <h3>Students apply &amp; build</h3>
+          <p class="muted">Apply, work on real tasks, and gain practical experience fast.</p>
+          <div class="img-wrap">
+            <img src="{{ url_for('static', filename='img/students_apply.png') }}" alt="Students apply and build">
+          </div>
+        </div>
+      </div>
+
+      <div class="step-card">
+        <div class="step-num">3</div>
+        <div class="step-body">
+          <h3>Feedback &amp; certificates</h3>
+          <p class="muted">Receive structured feedback and earn certificates of completion.</p>
+          <div class="img-wrap">
+            <img src="{{ url_for('static', filename='img/feedback_cert.png') }}" alt="Feedback and certificates">
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="section ai">
+  <div class="container ai__wrap">
+    <div class="ai__copy">
+      <h2 class="section__title section__title--light">AI matching that feels transparent</h2>
+      <p class="section__subtitle section__subtitle--light">
+        Students see why they are matched. SMEs see skills aligned to deliverables.
+      </p>
+
+      <ul class="ai__bullets">
+        <li>Skills -> Vector similarity</li>
+        <li>Requirements -> Weighted scoring</li>
+        <li>Feedback history -> Quality boost</li>
+      </ul>
+    </div>
+
+    <div class="ai__diagram" aria-label="AI matching diagram">
+      <div class="ai-node">
+        <div class="ai-node__title">Student</div>
+        <div class="chips">
+          <span class="chip">Python</span>
+          <span class="chip">Marketing</span>
+          <span class="chip">Data</span>
+        </div>
+      </div>
+
+      <div class="ai-arrow">-></div>
+
+      <div class="ai-engine">
+        <div class="ai-engine__title">AI Engine</div>
+        <div class="ai-engine__sub">Similarity + ranking</div>
+        <div class="ai-engine__bar"></div>
+      </div>
+
+      <div class="ai-arrow">-></div>
+
+      <div class="ai-node">
+        <div class="ai-node__title">Matched Projects</div>
+        <div class="radials">
+          <div class="radial" data-progress="87">
+            <svg viewBox="0 0 36 36" class="radial__svg" aria-hidden="true">
+              <path class="radial__bg" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831"/>
+              <path class="radial__fg" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831"/>
+            </svg>
+            <div class="radial__label">87%</div>
+          </div>
+
+          <div class="radial" data-progress="76">
+            <svg viewBox="0 0 36 36" class="radial__svg" aria-hidden="true">
+              <path class="radial__bg" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831"/>
+              <path class="radial__fg" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831"/>
+            </svg>
+            <div class="radial__label">76%</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="section preview">
+  <div class="container">
+    <div class="tabs" role="tablist" aria-label="Dashboard previews">
+      <button class="tab is-active" data-tab="student" role="tab" aria-selected="true">Student dashboard</button>
+      <button class="tab" data-tab="sme" role="tab" aria-selected="false">SME dashboard</button>
+    </div>
+
+    <div class="tabpanels">
+      <div class="tabpanel is-active" data-panel="student" role="tabpanel">
+        <div class="preview-panel">
+          <h3>Student overview</h3>
+          <p class="muted">Recommended projects, feedback summary, certificates, and skill progress.</p>
+          <a class="btn btn--primary btn--sm" href="{{ url_for('main.student_dashboard_preview') }}">Open demo dashboard</a>
+        </div>
+      </div>
+
+      <div class="tabpanel" data-panel="sme" role="tabpanel">
+        <div class="preview-panel">
+          <h3>SME overview</h3>
+          <p class="muted">Post projects, review applicants, track progress, and rate outcomes.</p>
+          <a class="btn btn--primary btn--sm" href="{{ url_for('main.sme_dashboard_preview') }}">Open demo dashboard</a>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="section proof">
+  <div class="container proof__grid">
+    <div class="proof__card">
+      <h2 class="section__title">Trusted by students and businesses</h2>
+      <p class="muted">Social proof reduces uncertainty and increases conversion.</p>
+
+      <div class="testimonials">
+        {% for t in testimonials %}
+          <div class="testimonial">
+            <div class="testimonial__name">{{ t.name }}</div>
+            <div class="testimonial__role muted">{{ t.role }}</div>
+            <p class="testimonial__text">{{ t.text }}</p>
+          </div>
+        {% endfor %}
+      </div>
+    </div>
+
+    <div class="proof__stats">
+      {% for m in metrics %}
+      <div class="stat">
+        <div class="stat__num counter" data-target="{{ m.value }}">0</div>
+        <div class="stat__label muted">{{ m.label }}</div>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+
+<section class="section security">
+  <div class="container">
+    <h2 class="section__title">Security &amp; ethics</h2>
+    <p class="section__subtitle">Built to be trustworthy and transparent-especially with AI.</p>
+
+    <div class="security-grid">
+      <div class="security-card">
+        <h3>Clear deliverables</h3>
+        <p class="muted">Projects must define scope, timeline, and measurable outputs.</p>
+      </div>
+      <div class="security-card">
+        <h3>Explainable matching</h3>
+        <p class="muted">Users can see match reasons and skill alignment.</p>
+      </div>
+      <div class="security-card">
+        <h3>Accessible by default</h3>
+        <p class="muted">Contrast, keyboard navigation, and responsive layout included.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="section faq" id="faq">
+  <div class="container">
+    <h2 class="section__title">Got questions?</h2>
+
+    <div class="accordion" role="region" aria-label="Frequently asked questions">
+      {% for f in faqs %}
+      <div class="acc-item">
+        <button class="acc-btn" aria-expanded="false">
+          <span>{{ f.q }}</span>
+          <span class="acc-icon" aria-hidden="true">+</span>
+        </button>
+        <div class="acc-panel" hidden>
+          <p class="muted">{{ f.a }}</p>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+
+    <div class="center">
+      <a class="btn btn--secondary" href="{{ url_for('main.faq') }}">View full FAQ</a>
+    </div>
+  </div>
+</section>
+
+<section class="cta">
+  <div class="container cta__inner">
+    <div>
+      <h2>Start your first micro-internship today</h2>
+      <p class="muted">Build proof of skills. Hire without risk. Improve outcomes with feedback.</p>
+    </div>
+    <div class="cta__actions">
+      <a class="btn btn--primary" href="{{ url_for('main.public_projects') }}">Browse Projects</a>
+      <a class="btn btn--ghost" href="{{ url_for('main.sme_dashboard_preview') }}">Post a Task</a>
+    </div>
+  </div>
+</section>
+
+{% endblock %}

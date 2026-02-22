@@ -1,0 +1,52 @@
+{% extends "index.html" %}
+{% block title %}Project Form | SkillSync{% endblock %}
+{% block content %}
+<h1 class="h4 mb-3">{% if project %}Edit Project{% else %}Create Project{% endif %}</h1>
+
+<form method="post" action="{% if project %}{{ url_for('sme.project_edit_post', project_id=project.id) }}{% else %}{{ url_for('sme.project_new_post') }}{% endif %}">
+  <div class="mb-3">
+    <label class="form-label">Title *</label>
+    <input class="form-control" name="title" value="{{ project.title if project else '' }}" required>
+  </div>
+  <div class="mb-3">
+    <label class="form-label">Description *</label>
+    <textarea class="form-control" name="description" rows="6" required>{{ project.description if project else '' }}</textarea>
+  </div>
+  <div class="mb-3">
+    <label class="form-label">Required Skills (comma-separated)</label>
+    <input class="form-control" name="required_skills" value="{{ project.required_skills if project else '' }}">
+  </div>
+  <div class="row g-2 mb-3">
+    <div class="col-md-4">
+      <label class="form-label">Mode</label>
+      <select class="form-select" name="mode">
+        {% set m = project.mode if project else 'remote' %}
+        <option value="remote" {% if m=='remote' %}selected{% endif %}>Remote</option>
+        <option value="onsite" {% if m=='onsite' %}selected{% endif %}>Onsite</option>
+        <option value="hybrid" {% if m=='hybrid' %}selected{% endif %}>Hybrid</option>
+      </select>
+    </div>
+    <div class="col-md-4">
+      <label class="form-label">Duration</label>
+      <input class="form-control" name="duration" value="{{ project.duration if project else '' }}">
+    </div>
+    <div class="col-md-4">
+      <label class="form-label">Stipend (optional)</label>
+      <input class="form-control" name="stipend" value="{{ project.stipend if project else '' }}">
+    </div>
+  </div>
+
+  {% if project %}
+    <div class="mb-3">
+      <label class="form-label">Status</label>
+      <select class="form-select" name="status">
+        <option value="open" {% if project.status=='open' %}selected{% endif %}>Open</option>
+        <option value="closed" {% if project.status=='closed' %}selected{% endif %}>Closed</option>
+      </select>
+    </div>
+  {% endif %}
+
+  <button class="btn btn-dark" type="submit">Save</button>
+  <a class="btn btn-outline-dark" href="{{ url_for('sme.projects') }}">Cancel</a>
+</form>
+{% endblock %}

@@ -1,0 +1,37 @@
+{% extends "index.html" %}
+{% block title %}Project | SkillSync{% endblock %}
+{% block content %}
+<h1 class="h4 mb-2">{{ project.title }}</h1>
+<p class="text-muted">Mode: {{ project.mode }} · Duration: {{ project.duration or 'n/a' }} · Stipend: {{ project.stipend or 'n/a' }}</p>
+
+<div class="card mb-3">
+  <div class="card-body">
+    <h2 class="h6">Description</h2>
+    <p class="mb-0">{{ project.description }}</p>
+  </div>
+</div>
+
+<div class="card mb-3">
+  <div class="card-body">
+    <h2 class="h6">Required Skills</h2>
+    <p class="mb-0">{{ project.required_skills or 'Not specified' }}</p>
+    <hr>
+    <div class="d-flex justify-content-between align-items-center">
+      <div><strong>Your Match:</strong> {{ score }}%</div>
+      <span class="badge bg-dark">{{ score }}%</span>
+    </div>
+    {% if common %}
+      <div class="small text-muted mt-2">Matched skills: {{ common|join(', ') }}</div>
+    {% endif %}
+  </div>
+</div>
+
+{% if existing %}
+  <div class="alert alert-info">You already applied. Status: <strong>{{ existing.status }}</strong></div>
+  <a class="btn btn-outline-dark" href="{{ url_for('student.applications') }}">View My Applications</a>
+{% else %}
+  <form method="post" action="{{ url_for('student.apply', project_id=project.id) }}">
+    <button class="btn btn-dark" type="submit">Apply</button>
+  </form>
+{% endif %}
+{% endblock %}

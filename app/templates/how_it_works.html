@@ -1,0 +1,35 @@
+{% extends "layout.html" %}
+{% block title %}How it Works | SkillSync{% endblock %}
+{% block content %}
+<section class="section">
+  <div class="container-wide">
+    <h1 class="h3 fw-bold">How SkillSync Works</h1>
+    <p class="text-muted">A simple workflow: project -> application -> acceptance -> completion -> feedback -> certificate.</p>
+
+    <div class="row g-3 mt-2">
+      <div class="col-md-6">
+        <div class="border rounded-3 p-3 h-100">
+          <div class="fw-semibold">For Students</div>
+          <ol class="small text-muted mt-2">
+            <li>Create profile (skills + about me).</li>
+            <li>Paste CV text (and optionally upload PDF/DOCX).</li>
+            <li>Apply to projects and track status.</li>
+            <li>Receive structured feedback and certificate.</li>
+          </ol>
+        </div>
+      </div>
+      <div class="col-md-6">
+        <div class="border rounded-3 p-3 h-100">
+          <div class="fw-semibold">For SMEs</div>
+          <ol class="small text-muted mt-2">
+            <li>Create company profile.</li>
+            <li>Post tasks with required skills.</li>
+            <li>Review applicants and accept/reject.</li>
+            <li>Mark completed + provide feedback.</li>
+          </ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}

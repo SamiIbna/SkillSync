@@ -1,0 +1,12 @@
+{% extends "index.html" %}
+{% block title %}Not Found | SkillSync{% endblock %}
+{% block content %}
+<div class="container py-5 text-center">
+  <h1 class="display-6 fw-bold">404 - Page not found</h1>
+  <p class="text-muted">The page you requested does not exist.</p>
+  <div class="d-flex justify-content-center gap-2 mt-3">
+    <a class="btn btn-dark" href="{{ url_for('main.home') }}">Home</a>
+    <a class="btn btn-outline-dark" href="{{ url_for('main.public_projects') }}">Browse Projects</a>
+  </div>
+</div>
+{% endblock %}

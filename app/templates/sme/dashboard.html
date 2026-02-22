@@ -1,0 +1,29 @@
+{% extends "index.html" %}
+{% block title %}SME Dashboard | SkillSync{% endblock %}
+{% block content %}
+<h1 class="h4 mb-3">SME Dashboard</h1>
+
+<div class="d-flex flex-wrap gap-2 mb-3">
+  <a class="btn btn-outline-dark btn-sm" href="{{ url_for('sme.profile_view') }}">Company Profile</a>
+  <a class="btn btn-outline-dark btn-sm" href="{{ url_for('sme.projects') }}">My Projects</a>
+  <a class="btn btn-dark btn-sm" href="{{ url_for('sme.project_new') }}">Create Project</a>
+</div>
+
+<div class="alert alert-info">Pending applications across your projects: <strong>{{ pending_count }}</strong></div>
+
+<div class="card">
+  <div class="card-body">
+    <h2 class="h6">Recent Projects</h2>
+    <div class="list-group">
+      {% for p in projects %}
+        <a class="list-group-item list-group-item-action" href="{{ url_for('sme.applicants', project_id=p.id) }}">
+          <strong>{{ p.title }}</strong>
+          <div class="small text-muted">Status: {{ p.status }} - Mode: {{ p.mode }}</div>
+        </a>
+      {% else %}
+        <div class="text-muted">No projects yet.</div>
+      {% endfor %}
+    </div>
+  </div>
+</div>
+{% endblock %}

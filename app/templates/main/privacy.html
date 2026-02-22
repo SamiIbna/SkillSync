@@ -1,0 +1,14 @@
+{% extends "index.html" %}
+{% block title %}Privacy | SkillSync{% endblock %}
+{% block content %}
+<h1 class="h3 fw-bold">Privacy Policy</h1>
+<p class="text-muted">SkillSync handles profile data, applications, and optional CV uploads for matching and project workflows.</p>
+
+<ul>
+  <li>Data collected: name, email, role, profile text, project/application activity, optional CV upload.</li>
+  <li>Purpose: matching students with SME projects, notifications, and portfolio/certificate workflows.</li>
+  <li>Storage: private storage (local private directory for demo, optional S3 private bucket in production).</li>
+  <li>Retention: CV and profile data are retained for up to {{ config.get('CV_RETENTION_DAYS', 180) }} days unless deleted earlier.</li>
+  <li>Deletion: users can request deletion by using account-delete controls; related data is removed.</li>
+</ul>
+{% endblock %}

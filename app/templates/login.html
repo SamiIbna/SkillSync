@@ -1,0 +1,33 @@
+{% extends "layout.html" %}
+{% block title %}Login | SkillSync{% endblock %}
+{% block content %}
+<section class="section">
+  <div class="container-wide">
+    <div class="row justify-content-center">
+      <div class="col-md-6 col-lg-5">
+        <div class="card shadow-sm">
+          <div class="card-body">
+            <h2 class="h5 mb-3">Login</h2>
+            <form method="get" action="{{ url_for('auth.login') }}">
+              <div class="mb-3">
+                <label class="form-label">Email</label>
+                <input class="form-control" name="email" type="email" required>
+              </div>
+              <div class="mb-3">
+                <label class="form-label">Password</label>
+                <input class="form-control" name="password" type="password" required>
+              </div>
+              <button class="btn btn-dark w-100" type="submit">Login</button>
+            </form>
+            <hr>
+            <div class="d-flex flex-column gap-2">
+              <a href="{{ url_for('auth.register_student') }}">Register as Student</a>
+              <a href="{{ url_for('auth.register_sme') }}">Register as SME</a>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}

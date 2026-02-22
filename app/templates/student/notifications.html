@@ -1,0 +1,18 @@
+{% extends "index.html" %}
+{% block title %}My Notifications | SkillSync{% endblock %}
+{% block content %}
+<h1 class="h4 mb-3">Notifications</h1>
+
+{% if notes %}
+  <div class="list-group">
+    {% for n in notes %}
+      <div class="list-group-item">
+        <div class="{% if not n.is_read %}fw-semibold{% endif %}">{{ n.message }}</div>
+        <div class="text-muted small">{{ n.created_at.strftime('%Y-%m-%d %H:%M') }}</div>
+      </div>
+    {% endfor %}
+  </div>
+{% else %}
+  <div class="alert alert-info">No notifications yet.</div>
+{% endif %}
+{% endblock %}
