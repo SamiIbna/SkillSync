@@ -81,11 +81,18 @@
 
       <div>
         <div class="footer__title">Newsletter</div>
-        <form class="newsletter" action="#" method="post">
+        <form class="newsletter" action="{{ url_for('main.newsletter_subscribe') }}" method="post">
           <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-          <label class="sr-only" for="email">Email</label>
-          <input id="email" class="input" placeholder="Email address" />
-          <button class="btn btn--primary" type="button">Join</button>
+          <label class="sr-only" for="newsletter_email">Email</label>
+          <input
+            id="newsletter_email"
+            class="input"
+            name="email"
+            type="email"
+            placeholder="Email address"
+            required
+          />
+          <button class="btn btn--primary" type="submit">Join</button>
         </form>
       </div>
     </div>

@@ -1,8 +1,7 @@
-import time
 from datetime import datetime
 
 from flask import Blueprint, abort, current_app, flash, redirect, render_template, request, session, url_for
-from flask_login import current_user
+from flask_login import current_user, login_user
 
 from ...extensions import db
 from ...models import Application, Certificate, Project, Setting, User
@@ -11,62 +10,47 @@ from ...utils.auth import admin_required
 bp = Blueprint("admin", __name__, template_folder="templates")
 
 
-def _admin_header_key_valid() -> bool:
-    configured_key = current_app.config.get("ADMIN_KEY", "").strip()
-    if not configured_key:
-        return False
-    provided = (request.headers.get("X-ADMIN-KEY") or "").strip()
-    return provided == configured_key
+@bp.get("/login")
+def admin_login():
+    return render_template("admin/login.html")
 
 
-def _admin_session_unlocked() -> bool:
-    if not session.get("admin_unlocked"):
-        return False
+@bp.post("/login")
+def admin_login_post():
+    email = (request.form.get("email") or "").strip().lower()
+    password = request.form.get("password") or ""
 
-    ttl = int(current_app.config.get("ADMIN_SESSION_TTL_SECONDS", 900))
-    unlocked_at = session.get("admin_unlocked_at", 0)
-    try:
-        unlocked_at = float(unlocked_at)
-    except (TypeError, ValueError):
-        return False
+    user = User.query.filter_by(email=email).first()
+    if not user or user.role != "admin" or not user.check_password(password):
+        flash("Invalid credentials", "danger")
+        return redirect(url_for("admin.admin_login"))
+    if getattr(user, "is_banned", False):
+        flash("Admin account is suspended.", "danger")
+        return redirect(url_for("admin.admin_login"))
+    if not user.is_active:
+        flash("Admin account is inactive.", "warning")
+        return redirect(url_for("admin.admin_login"))
 
-    if time.time() - unlocked_at > ttl:
-        session.pop("admin_unlocked", None)
-        session.pop("admin_unlocked_at", None)
-        return False
-
-    return True
-
-
-def _unlock_admin_session():
+    login_user(user)
     session["admin_unlocked"] = True
-    session["admin_unlocked_at"] = time.time()
+    return redirect(url_for("admin.dashboard"))
 
 
 @bp.before_request
 def admin_gate():
+    if request.endpoint in {"admin.admin_login", "admin.admin_login_post"}:
+        return
+
     # Keep admin paths undiscoverable for non-admin users.
     allowed_ips = current_app.config.get("ADMIN_ALLOWED_IPS", set())
     if allowed_ips and request.remote_addr not in allowed_ips:
         abort(404)
 
     if not current_user.is_authenticated:
-        abort(404)
+        return redirect(url_for("admin.admin_login"))
 
     if current_user.role != "admin" or getattr(current_user, "is_banned", False):
         abort(404)
-
-    if not current_app.config.get("ADMIN_REQUIRE_KEY", False):
-        return
-
-    if _admin_session_unlocked():
-        return
-
-    if _admin_header_key_valid():
-        _unlock_admin_session()
-        return
-
-    abort(403)
 
 
 @bp.get("/")

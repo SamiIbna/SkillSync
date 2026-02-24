@@ -95,7 +95,7 @@
                 <div class="bubble">{{ m.message }}</div>
               {% endif %}
               {% for a in m.attachments %}
-                <a class="attachment" href="{{ a.file_url }}" target="_blank" rel="noopener">[file] {{ a.original_name }}</a>
+                <a class="attachment" href="{{ url_for('engagement.download_attachment', attachment_id=a.id) }}">[file] {{ a.original_name }}</a>
               {% endfor %}
               <div class="time">{{ m.created_at.strftime("%d %b %H:%M") }}</div>
             </div>

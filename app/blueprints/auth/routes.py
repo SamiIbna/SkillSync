@@ -1,7 +1,6 @@
 import re
-import time
 
-from flask import Blueprint, current_app, flash, redirect, render_template, request, session, url_for
+from flask import Blueprint, flash, redirect, render_template, request, session, url_for
 from flask_login import current_user, login_required, login_user, logout_user
 
 from ...extensions import db, limiter
@@ -31,11 +30,6 @@ def _valid_email(email: str) -> bool:
     return bool(EMAIL_RE.match(email))
 
 
-def _unlock_admin_session():
-    session["admin_unlocked"] = True
-    session["admin_unlocked_at"] = time.time()
-
-
 @bp.get("/login")
 def login():
     return render_template("auth/login.html")
@@ -46,7 +40,6 @@ def login():
 def login_post():
     email = request.form.get("email", "").strip().lower()
     password = request.form.get("password", "")
-    admin_key = (request.form.get("admin_key") or "").strip()
 
     user = User.query.filter_by(email=email).first()
     if not user or not user.check_password(password):
@@ -59,16 +52,12 @@ def login_post():
         flash("Your account is inactive. Please contact admin.", "warning")
         return redirect(url_for("auth.login"))
 
-    if user.role == "admin" and current_app.config.get("ADMIN_REQUIRE_KEY", False):
-        configured_key = current_app.config.get("ADMIN_KEY", "").strip()
-        if not configured_key or admin_key != configured_key:
-            flash("Admin key is required for admin access.", "danger")
-            return redirect(url_for("auth.login"))
+    # Admin users must use the dedicated admin login at /_control-panel/login.
+    if user.role == "admin":
+        flash("Invalid email or password", "danger")
+        return redirect(url_for("auth.login"))
 
     login_user(user)
-
-    if user.role == "admin":
-        _unlock_admin_session()
 
     return redirect(_redirect_by_role(user.role))
 

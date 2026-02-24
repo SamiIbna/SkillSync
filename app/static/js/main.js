@@ -17,16 +17,16 @@ function setRole(role) {
   if (!primaryCta || !secondaryCta) return;
 
   if (role === "student") {
+    secondaryCta.style.display = "";
     primaryCta.textContent = "Browse Projects";
     primaryCta.href = "/projects";
     secondaryCta.textContent = "How matching works";
     secondaryCta.href = "#how";
     if (previewPanel) previewPanel.style.opacity = "1";
   } else {
-    primaryCta.textContent = "Post a Task (SME)";
-    primaryCta.href = "/sme";
-    secondaryCta.textContent = "See student dashboard";
-    secondaryCta.href = "/student";
+    primaryCta.textContent = "Browse Projects";
+    primaryCta.href = "/projects";
+    secondaryCta.style.display = "none";
     if (previewPanel) previewPanel.style.opacity = "1";
   }
 }

@@ -4,13 +4,22 @@ from flask_login import current_user, login_required
 from ...decorators import role_required
 from ...extensions import db
 from ...models import Application, Engagement, Feedback, Notification, Project, SMEProfile, User, WorkflowEvent
-from ...services.certificate_service import create_certificate_for_application
 
 bp = Blueprint("sme", __name__)
+ALLOWED_PROJECT_MODES = {"remote", "hybrid", "onsite"}
 
 
 def _safe_text(value: str, max_len: int = 2000) -> str:
     return (value or "").strip()[:max_len]
+
+
+@bp.get("/")
+def sme_root():
+    if not current_user.is_authenticated:
+        return redirect(url_for("main.start", role="sme"))
+    if current_user.role != "sme":
+        return redirect(url_for("main.start", role="sme"))
+    return redirect(url_for("sme.dashboard"))
 
 
 @bp.get("/dashboard")
@@ -91,12 +100,17 @@ def project_new_post():
         flash("Title and description are required", "danger")
         return redirect(url_for("sme.project_new"))
 
+    mode = (request.form.get("mode") or "remote").strip().lower()
+    if mode not in ALLOWED_PROJECT_MODES:
+        mode = "remote"
+
     project = Project(
         sme_user_id=current_user.id,
         title=title,
         description=description,
         required_skills=skills,
-        mode=request.form.get("mode", "remote"),
+        mode=mode,
+        location=_safe_text(request.form.get("location", ""), 120),
         duration=_safe_text(request.form.get("duration", ""), 120),
         stipend=_safe_text(request.form.get("stipend", ""), 120),
         status="pending",
@@ -128,13 +142,35 @@ def project_edit_post(project_id: int):
     project.title = _safe_text(request.form.get("title", ""), 150)
     project.description = _safe_text(request.form.get("description", ""), 5000)
     project.required_skills = _safe_text(request.form.get("required_skills", ""), 1000)
-    project.mode = request.form.get("mode", "remote")
+    mode = (request.form.get("mode") or "remote").strip().lower()
+    if mode not in ALLOWED_PROJECT_MODES:
+        mode = "remote"
+    project.mode = mode
+    project.location = _safe_text(request.form.get("location", ""), 120)
     project.duration = _safe_text(request.form.get("duration", ""), 120)
     project.stipend = _safe_text(request.form.get("stipend", ""), 120)
-    project.status = request.form.get("status", "open")
     db.session.commit()
 
     flash("Project updated.", "success")
+    return redirect(url_for("sme.projects"))
+
+
+@bp.post("/projects/<int:project_id>/submit")
+@login_required
+@role_required("sme")
+def project_submit(project_id: int):
+    project = Project.query.get_or_404(project_id)
+    if project.sme_user_id != current_user.id:
+        abort(403)
+
+    # Legacy data may still have "open", so allow one-way submit back to pending.
+    if project.status not in {"draft", "rejected", "open"}:
+        flash("Project cannot be submitted from its current status.", "warning")
+        return redirect(url_for("sme.projects"))
+
+    project.status = "pending"
+    db.session.commit()
+    flash("Submitted for admin review.", "success")
     return redirect(url_for("sme.projects"))
 
 
@@ -179,7 +215,7 @@ def update_application_status(application_id: int):
         return redirect(url_for("sme.dashboard"))
 
     new_status = request.form.get("status")
-    allowed = {"shortlisted", "rejected", "submitted", "pending", "accepted", "completed"}
+    allowed = {"shortlisted", "rejected", "accepted"}
     if new_status not in allowed:
         flash("Invalid status", "danger")
         return redirect(url_for("sme.applicants", project_id=project.id))
@@ -223,9 +259,6 @@ def update_application_status(application_id: int):
             )
 
     db.session.commit()
-
-    if new_status == "completed":
-        create_certificate_for_application(app_item.id)
 
     flash("Status updated", "success")
     return redirect(url_for("sme.applicants", project_id=project.id))

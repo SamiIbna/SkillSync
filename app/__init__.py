@@ -76,6 +76,9 @@ def create_app():
     app.config["CHAT_UPLOAD_FOLDER"] = os.environ.get(
         "CHAT_UPLOAD_FOLDER", os.path.join(app.static_folder, "uploads")
     )
+    app.config["PRIVATE_UPLOAD_DIR"] = os.environ.get(
+        "PRIVATE_UPLOAD_DIR", os.path.join(app.instance_path, "private_chat_uploads")
+    )
     app.config["CHAT_ALLOWED_EXTENSIONS"] = {
         x.strip().lower()
         for x in os.environ.get("CHAT_ALLOWED_EXTENSIONS", "png,jpg,jpeg,pdf,docx,zip,txt").split(",")
@@ -89,10 +92,10 @@ def create_app():
     app.config["LMSTUDIO_CHAT_ENDPOINT"] = os.environ.get("LMSTUDIO_CHAT_ENDPOINT", "/v1/chat/completions").strip()
     app.config["LMSTUDIO_MODEL"] = os.environ.get("LMSTUDIO_MODEL", "local-model").strip()
 
-    admin_path = os.environ.get("ADMIN_PATH", "_control-panel-9f3a").strip().lstrip("/")
+    admin_path = os.environ.get("ADMIN_PATH", "_control-panel").strip().lstrip("/")
     app.config["ADMIN_PATH"] = admin_path
     app.config["ADMIN_PREFIX"] = os.environ.get("ADMIN_PREFIX", f"/{admin_path}")
-    app.config["ADMIN_REQUIRE_KEY"] = _as_bool(os.environ.get("ADMIN_REQUIRE_KEY", "1"), True)
+    app.config["ADMIN_REQUIRE_KEY"] = _as_bool(os.environ.get("ADMIN_REQUIRE_KEY", "0"), False)
     app.config["ADMIN_KEY"] = os.environ.get("ADMIN_KEY", "").strip()
     app.config["ADMIN_ALLOWED_IPS"] = {
         x.strip() for x in os.environ.get("ADMIN_ALLOWED_IPS", "").split(",") if x.strip()
@@ -104,6 +107,7 @@ def create_app():
 
     os.makedirs(app.config["UPLOAD_FOLDER"], exist_ok=True)
     os.makedirs(app.config["CHAT_UPLOAD_FOLDER"], exist_ok=True)
+    os.makedirs(app.config["PRIVATE_UPLOAD_DIR"], exist_ok=True)
 
     if _as_bool(os.environ.get("TRUST_PROXY", "0"), False):
         app.wsgi_app = ProxyFix(app.wsgi_app, x_for=1, x_proto=1)
@@ -112,6 +116,8 @@ def create_app():
     _init_sentry(app)
 
     if app.config["ADMIN_REQUIRE_KEY"] and not app.config["ADMIN_KEY"]:
+        if app_env != "development":
+            raise RuntimeError("ADMIN_REQUIRE_KEY enabled but ADMIN_KEY is empty")
         app.logger.warning("ADMIN_REQUIRE_KEY enabled but ADMIN_KEY is empty")
 
     db.init_app(app)

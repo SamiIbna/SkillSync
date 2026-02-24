@@ -1,12 +1,14 @@
+import re
 from datetime import date
 
-from flask import Blueprint, current_app, redirect, render_template, request, url_for
+from flask import Blueprint, abort, current_app, flash, redirect, render_template, request, url_for
 from flask_login import current_user, login_required
 
 from ...extensions import db
-from ...models import Application, Certificate, Notification, Project, User
+from ...models import Application, Certificate, NewsletterSubscriber, Notification, Project, User
 
 bp = Blueprint("main", __name__)
+EMAIL_RE = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
 
 
 @bp.get("/")
@@ -102,14 +104,20 @@ def home():
     )
 
 
-@bp.get("/student")
-def student_dashboard_preview():
-    return render_template("student_dashboard.html")
+@bp.get("/start")
+def start():
+    role = (request.args.get("role") or "student").strip().lower()
+    if role not in {"student", "sme"}:
+        role = "student"
 
+    if current_user.is_authenticated:
+        if role == "student" and current_user.role == "student":
+            return redirect(url_for("student.dashboard"))
+        if role == "sme" and current_user.role == "sme":
+            return redirect(url_for("sme.dashboard"))
+        return render_template("start.html", role=role, wrong_role=True)
 
-@bp.get("/sme")
-def sme_dashboard_preview():
-    return render_template("sme_dashboard.html")
+    return render_template("start.html", role=role, wrong_role=False)
 
 
 @bp.get("/projects")
@@ -133,6 +141,14 @@ def public_projects():
 @bp.get("/projects/<int:project_id>")
 def public_project_detail(project_id: int):
     project = Project.query.get_or_404(project_id)
+    if project.status not in {"open", "approved"}:
+        if not current_user.is_authenticated:
+            abort(404)
+        if current_user.role == "admin":
+            return render_template("main/project_public_detail.html", project=project)
+        if current_user.role == "sme" and project.sme_user_id == current_user.id:
+            return render_template("main/project_public_detail.html", project=project)
+        abort(404)
     return render_template("main/project_public_detail.html", project=project)
 
 
@@ -182,6 +198,29 @@ def mark_notification_read(notif_id: int):
     item.is_read = True
     db.session.commit()
     return ("OK", 200)
+
+
+@bp.post("/newsletter/subscribe")
+def newsletter_subscribe():
+    email = (request.form.get("email") or "").strip().lower()
+    if not EMAIL_RE.match(email):
+        flash("Please enter a valid email.", "warning")
+        return redirect(request.referrer or url_for("main.home"))
+
+    existing = NewsletterSubscriber.query.filter_by(email=email).first()
+    if existing:
+        flash("You are already subscribed.", "info")
+        return redirect(request.referrer or url_for("main.home"))
+
+    db.session.add(NewsletterSubscriber(email=email))
+    db.session.commit()
+    flash("Subscribed! We will keep you updated.", "success")
+    return redirect(url_for("main.newsletter_thanks"))
+
+
+@bp.get("/newsletter/thanks")
+def newsletter_thanks():
+    return render_template("newsletter/thanks.html")
 
 
 @bp.route("/verify", methods=["GET", "POST"])

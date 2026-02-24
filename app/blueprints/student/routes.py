@@ -3,6 +3,8 @@ from datetime import datetime
 
 from flask import Blueprint, abort, current_app, flash, redirect, render_template, request, url_for
 from flask_login import current_user, login_required
+from sqlalchemy import func
+from sqlalchemy.exc import IntegrityError
 from werkzeug.utils import secure_filename
 
 from ...ai.lmstudio import chat
@@ -21,6 +23,15 @@ PDF_SIGNATURE = b"%PDF"
 
 def _safe_text(value: str, max_len: int = 2000) -> str:
     return (value or "").strip()[:max_len]
+
+
+@bp.get("/")
+def student_root():
+    if not current_user.is_authenticated:
+        return redirect(url_for("main.start", role="student"))
+    if current_user.role != "student":
+        return redirect(url_for("main.start", role="student"))
+    return redirect(url_for("student.dashboard"))
 
 
 def allowed_file(filename: str) -> bool:
@@ -220,6 +231,75 @@ def projects():
     )
 
 
+@bp.get("/jobs")
+@login_required
+@role_required("student")
+def jobs():
+    profile = StudentProfile.query.filter_by(user_id=current_user.id).first()
+
+    q = (request.args.get("q") or "").strip()
+    mode = (request.args.get("mode") or "").strip().lower()
+    location = (request.args.get("location") or "").strip()
+    duration = (request.args.get("duration") or "").strip()
+    paid_only = (request.args.get("paid") or "").strip() == "1"
+    sort = (request.args.get("sort") or "match").strip().lower()
+
+    query = Project.query.filter(Project.status.in_(["open", "approved"]))
+    if q:
+        like = f"%{q}%"
+        query = query.filter(
+            Project.title.ilike(like) | Project.description.ilike(like) | Project.required_skills.ilike(like)
+        )
+
+    if mode in {"remote", "hybrid", "onsite"}:
+        query = query.filter(Project.mode == mode)
+
+    if location:
+        query = query.filter(Project.location.ilike(f"%{location}%"))
+
+    if duration:
+        query = query.filter(Project.duration.ilike(f"%{duration}%"))
+
+    if paid_only:
+        query = query.filter(func.length(func.trim(Project.stipend)) > 0)
+
+    projects = query.order_by(Project.created_at.desc()).all()
+
+    setting = db.session.get(Setting, "ai_matching_enabled")
+    ai_enabled = (setting.value.lower() == "true") if setting else True
+
+    scored = []
+    for p in projects:
+        if ai_enabled and profile:
+            score, common = match_score(profile.skills or "", p.required_skills or "")
+        else:
+            score, common = (0, [])
+        scored.append((p, score, common))
+
+    if sort == "recent":
+        scored.sort(key=lambda x: x[0].created_at or 0, reverse=True)
+    else:
+        scored.sort(key=lambda x: x[1], reverse=True)
+
+    suggested = scored[:5] if ai_enabled and profile else []
+
+    return render_template(
+        "student/jobs.html",
+        profile=profile,
+        scored_projects=scored,
+        suggested=suggested,
+        ai_enabled=ai_enabled,
+        filters={
+            "q": q,
+            "mode": mode,
+            "location": location,
+            "duration": duration,
+            "paid": "1" if paid_only else "",
+            "sort": sort,
+        },
+    )
+
+
 @bp.get("/projects/<int:project_id>")
 @login_required
 @role_required("student")
@@ -227,6 +307,8 @@ def project_detail(project_id: int):
     profile = StudentProfile.query.filter_by(user_id=current_user.id).first()
     project = Project.query.get_or_404(project_id)
     existing = Application.query.filter_by(project_id=project.id, student_user_id=current_user.id).first()
+    if project.status not in {"open", "approved"} and existing is None:
+        abort(404)
     setting = db.session.get(Setting, "ai_matching_enabled")
     ai_enabled = (setting.value.lower() == "true") if setting else True
     if ai_enabled:
@@ -262,7 +344,12 @@ def apply(project_id: int):
     app_item = Application(project_id=project.id, student_user_id=current_user.id, message=message, status="submitted")
     db.session.add(app_item)
     db.session.add(Notification(user_id=project.sme_user_id, message=f"New application for '{project.title}'"))
-    db.session.commit()
+    try:
+        db.session.commit()
+    except IntegrityError:
+        db.session.rollback()
+        flash("You already applied to this project.", "warning")
+        return redirect(url_for("student.applications"))
 
     flash("Application submitted!", "success")
     return redirect(url_for("student.applications"))

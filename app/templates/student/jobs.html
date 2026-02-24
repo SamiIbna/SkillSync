@@ -1,0 +1,115 @@
+{% extends "index.html" %}
+{% block title %}Jobs | SkillSync{% endblock %}
+{% block content %}
+<h1 class="h4 mb-2">Jobs</h1>
+<p class="text-muted">Search micro-internships and get suggestions based on your skills.</p>
+
+<div class="row g-3">
+  <div class="col-lg-4">
+    <form method="get" class="card">
+      <div class="card-body">
+        <h2 class="h6 mb-3">Search &amp; Filters</h2>
+
+        <label class="form-label">Keyword</label>
+        <input class="form-control" name="q" value="{{ filters.q }}" placeholder="Python, UI, marketing">
+
+        <label class="form-label mt-2">Mode</label>
+        <select class="form-select" name="mode">
+          <option value="" {% if not filters.mode %}selected{% endif %}>Any</option>
+          <option value="remote" {% if filters.mode=='remote' %}selected{% endif %}>Remote</option>
+          <option value="hybrid" {% if filters.mode=='hybrid' %}selected{% endif %}>Hybrid</option>
+          <option value="onsite" {% if filters.mode=='onsite' %}selected{% endif %}>On-site</option>
+        </select>
+
+        <label class="form-label mt-2">Location</label>
+        <input class="form-control" name="location" value="{{ filters.location }}" placeholder="London">
+
+        <label class="form-label mt-2">Duration</label>
+        <input class="form-control" name="duration" value="{{ filters.duration }}" placeholder="7 days">
+
+        <div class="form-check mt-3">
+          <input class="form-check-input" type="checkbox" name="paid" value="1" id="paidOnly" {% if filters.paid == '1' %}checked{% endif %}>
+          <label class="form-check-label" for="paidOnly">Paid only</label>
+        </div>
+
+        <label class="form-label mt-2">Sort</label>
+        <select class="form-select" name="sort">
+          <option value="match" {% if filters.sort=='match' %}selected{% endif %}>Best match</option>
+          <option value="recent" {% if filters.sort=='recent' %}selected{% endif %}>Most recent</option>
+        </select>
+
+        <button class="btn btn-dark w-100 mt-3" type="submit">Search</button>
+        <a class="btn btn-outline-dark w-100 mt-2" href="{{ url_for('student.jobs') }}">Reset</a>
+      </div>
+    </form>
+  </div>
+
+  <div class="col-lg-8">
+    {% if suggested and ai_enabled %}
+      <div class="card mb-3">
+        <div class="card-body">
+          <h2 class="h6 mb-1">Suggested for you</h2>
+          <p class="text-muted small mb-3">Based on your skills.</p>
+          <div class="list-group">
+            {% for p, score, common in suggested %}
+              <div class="list-group-item">
+                <div class="d-flex justify-content-between align-items-start gap-2">
+                  <div>
+                    <div class="fw-bold">{{ p.title }}</div>
+                    <div class="small text-muted mt-1">{{ p.mode }}{% if p.location %} · {{ p.location }}{% endif %} · {{ p.duration }}</div>
+                  </div>
+                  <span class="badge bg-dark">{{ score }}% match</span>
+                </div>
+                <div class="small mt-2">{{ (p.description or '')[:140] }}{% if (p.description or '')|length > 140 %}...{% endif %}</div>
+                <div class="d-flex gap-2 mt-2">
+                  <a class="btn btn-outline-dark btn-sm" href="{{ url_for('student.project_detail', project_id=p.id) }}">View</a>
+                  <form method="post" action="{{ url_for('student.apply', project_id=p.id) }}">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <button class="btn btn-dark btn-sm" type="submit">Apply</button>
+                  </form>
+                </div>
+              </div>
+            {% endfor %}
+          </div>
+        </div>
+      </div>
+    {% endif %}
+
+    <div class="card">
+      <div class="card-body">
+        <h2 class="h6 mb-3">Results</h2>
+        {% if scored_projects %}
+          <div class="list-group">
+            {% for p, score, common in scored_projects %}
+              <div class="list-group-item">
+                <div class="d-flex justify-content-between align-items-start gap-2">
+                  <div>
+                    <div class="fw-bold">{{ p.title }}</div>
+                    <div class="small text-muted mt-1">
+                      {{ p.mode }}{% if p.location %} · {{ p.location }}{% endif %} · {{ p.duration }}
+                      {% if p.stipend %} · Stipend: {{ p.stipend }}{% endif %}
+                    </div>
+                  </div>
+                  {% if ai_enabled %}
+                    <span class="badge bg-dark">{{ score }}% match</span>
+                  {% endif %}
+                </div>
+                <div class="small mt-2">{{ (p.description or '')[:170] }}{% if (p.description or '')|length > 170 %}...{% endif %}</div>
+                <div class="d-flex gap-2 mt-2">
+                  <a class="btn btn-outline-dark btn-sm" href="{{ url_for('student.project_detail', project_id=p.id) }}">View</a>
+                  <form method="post" action="{{ url_for('student.apply', project_id=p.id) }}">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <button class="btn btn-dark btn-sm" type="submit">Apply</button>
+                  </form>
+                </div>
+              </div>
+            {% endfor %}
+          </div>
+        {% else %}
+          <p class="text-muted mb-0">No jobs found. Try changing filters.</p>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

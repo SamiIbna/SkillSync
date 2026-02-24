@@ -2,7 +2,7 @@ import os
 import uuid
 from datetime import datetime
 
-from flask import Blueprint, abort, current_app, flash, redirect, render_template, request, url_for
+from flask import Blueprint, abort, current_app, flash, redirect, render_template, request, send_from_directory, url_for
 from flask_login import current_user, login_required
 from werkzeug.utils import secure_filename
 
@@ -38,6 +38,24 @@ def _add_event(engagement_id: int, from_status: str | None, to_status: str, note
             to_status=to_status,
             note=note[:255],
         )
+    )
+
+
+@bp.get("/attachments/<int:attachment_id>")
+@login_required
+def download_attachment(attachment_id: int):
+    attachment = ChatAttachment.query.get_or_404(attachment_id)
+    message = ChatMessage.query.get_or_404(attachment.message_id)
+    engagement = Engagement.query.get_or_404(message.engagement_id)
+    require_engagement_access(engagement)
+
+    private_root = current_app.config["PRIVATE_UPLOAD_DIR"]
+    folder = os.path.join(private_root, str(engagement.id))
+    return send_from_directory(
+        folder,
+        attachment.stored_name,
+        as_attachment=True,
+        download_name=attachment.original_name,
     )
 
 
@@ -93,9 +111,7 @@ def upload(engagement_id: int):
     original = secure_filename(file.filename)
     unique = f"{uuid.uuid4().hex}_{original}"
 
-    upload_root = current_app.config.get(
-        "CHAT_UPLOAD_FOLDER", os.path.join(current_app.static_folder, "uploads")
-    )
+    upload_root = current_app.config["PRIVATE_UPLOAD_DIR"]
     folder = os.path.join(upload_root, str(engagement.id))
     os.makedirs(folder, exist_ok=True)
     save_path = os.path.join(folder, unique)
@@ -109,17 +125,17 @@ def upload(engagement_id: int):
     db.session.add(msg)
     db.session.flush()
 
-    rel_path = f"uploads/{engagement.id}/{unique}"
-    db.session.add(
-        ChatAttachment(
-            message_id=msg.id,
-            original_name=original,
-            stored_name=unique,
-            file_url=url_for("static", filename=rel_path),
-            mime_type=file.mimetype,
-            size_bytes=os.path.getsize(save_path),
-        )
+    attachment = ChatAttachment(
+        message_id=msg.id,
+        original_name=original,
+        stored_name=unique,
+        file_url="",
+        mime_type=file.mimetype,
+        size_bytes=os.path.getsize(save_path),
     )
+    db.session.add(attachment)
+    db.session.flush()
+    attachment.file_url = url_for("engagement.download_attachment", attachment_id=attachment.id)
     db.session.commit()
     return redirect(url_for("engagement.view", engagement_id=engagement_id))
 

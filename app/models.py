@@ -1,6 +1,7 @@
 from datetime import datetime
 
 from flask_login import UserMixin
+from sqlalchemy import UniqueConstraint
 from werkzeug.security import check_password_hash, generate_password_hash
 
 from .extensions import db, login_manager
@@ -57,17 +58,22 @@ class SMEProfile(db.Model):
 class Project(db.Model):
     id = db.Column(db.Integer, primary_key=True)
     sme_user_id = db.Column(db.Integer, db.ForeignKey("user.id"), nullable=False)
-    title = db.Column(db.String(150), nullable=False)
+    title = db.Column(db.String(150), nullable=False, index=True)
     description = db.Column(db.Text, nullable=False)
     required_skills = db.Column(db.Text, default="")
     status = db.Column(db.String(20), default="open")
     mode = db.Column(db.String(20), default="remote")
+    location = db.Column(db.String(120), default="", nullable=False, index=True)
     duration = db.Column(db.String(120), default="")
     stipend = db.Column(db.String(120), default="")
-    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+    created_at = db.Column(db.DateTime, default=datetime.utcnow, index=True)
 
 
 class Application(db.Model):
+    __table_args__ = (
+        UniqueConstraint("project_id", "student_user_id", name="uq_application_project_student"),
+    )
+
     id = db.Column(db.Integer, primary_key=True)
     project_id = db.Column(db.Integer, db.ForeignKey("project.id"), nullable=False)
     student_user_id = db.Column(db.Integer, db.ForeignKey("user.id"), nullable=False)
@@ -188,3 +194,9 @@ class Certificate(db.Model):
 class Setting(db.Model):
     key = db.Column(db.String(80), primary_key=True)
     value = db.Column(db.String(255), nullable=False)
+
+
+class NewsletterSubscriber(db.Model):
+    id = db.Column(db.Integer, primary_key=True)
+    email = db.Column(db.String(255), unique=True, nullable=False, index=True)
+    created_at = db.Column(db.DateTime, default=datetime.utcnow, nullable=False)

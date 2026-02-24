@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="section">
+  <div class="container" style="max-width: 720px;">
+    <div class="dash-card">
+      <h1 class="section__title">You are subscribed</h1>
+      <p class="muted">Thanks. We will email you when new micro-internships are posted.</p>
+      <div style="margin-top:14px; display:flex; gap:12px; flex-wrap:wrap;">
+        <a class="btn btn--primary" href="{{ url_for('main.public_projects') }}">Browse Projects</a>
+        <a class="btn btn--secondary" href="{{ url_for('main.home') }}">Back to Home</a>
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}

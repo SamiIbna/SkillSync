@@ -17,16 +17,6 @@
         and get certified by SMEs.
       </p>
 
-      <div class="role-toggle" role="tablist" aria-label="Choose role">
-        <button class="role-toggle__btn is-active" data-role="student" role="tab" aria-selected="true">For Students</button>
-        <button class="role-toggle__btn" data-role="sme" role="tab" aria-selected="false">For SMEs</button>
-      </div>
-
-      <div class="hero__cta">
-        <a class="btn btn--primary" id="primaryCta" href="{{ url_for('main.public_projects') }}">Browse Projects</a>
-        <a class="btn btn--secondary" id="secondaryCta" href="{{ url_for('main.sme_dashboard_preview') }}">Post a Task (SME)</a>
-      </div>
-
       <div class="hero__trust">
         <div class="trust-item">2-minute apply</div>
         <div class="trust-item">structured feedback</div>
@@ -35,36 +25,10 @@
     </div>
 
     <div class="hero__visual" aria-hidden="true">
-      <div class="glass">
-        <div class="glass__top">
-          <div class="dot"></div><div class="dot"></div><div class="dot"></div>
-          <div class="glass__title">Preview</div>
-        </div>
-
-        <div class="glass__content" id="previewPanel">
-          <div class="preview-card">
-            <div class="preview-card__title">Recommended for you</div>
-            <div class="preview-row">
-              <div class="badge">Python</div>
-              <div class="badge badge--teal">87% match</div>
-            </div>
-            <div class="mini-list">
-              <div class="mini-item"></div>
-              <div class="mini-item"></div>
-              <div class="mini-item"></div>
-            </div>
-          </div>
-
-          <div class="preview-card">
-            <div class="preview-card__title">Feedback status</div>
-            <div class="mini-kpi">
-              <div class="kpi-num">4.8</div>
-              <div class="kpi-label">Avg rating</div>
-            </div>
-            <div class="mini-bar"></div>
-          </div>
-        </div>
-      </div>
+      <img
+        class="hero__img"
+        src="{{ url_for('static', filename='img/collab.png') }}"
+        alt="">
     </div>
   </div>
 
@@ -80,12 +44,18 @@
       <div class="panel">
         <h3>For Students</h3>
         <p class="muted">No experience? No problem. Build real portfolio work fast with structured feedback.</p>
-        <img class="panel__img" src="{{ url_for('static', filename='img/help_students.png') }}" alt="Students benefit illustration">
+        <img
+          class="panel__img"
+          src="{{ url_for('static', filename='img/help_student.png') }}"
+          alt="Student working through a micro internship task flow">
       </div>
       <div class="panel">
         <h3>For SMEs</h3>
         <p class="muted">Hiring is slow and expensive. Post micro-projects with clear deliverables and get results.</p>
-        <img class="panel__img" src="{{ url_for('static', filename='img/help_smes.png') }}" alt="SMEs benefit illustration">
+        <img
+          class="panel__img"
+          src="{{ url_for('static', filename='img/help_sme.png') }}"
+          alt="SME posting a scoped micro project for students">
       </div>
     </div>
   </div>
@@ -103,7 +73,9 @@
           <h3>SMEs post tasks</h3>
           <p class="muted">Post 3-14 day micro-projects with clear deliverables.</p>
           <div class="img-wrap">
-            <img src="{{ url_for('static', filename='img/sme_post.png') }}" alt="SMEs post tasks">
+            <img
+              src="{{ url_for('static', filename='img/step_sme_post.png') }}"
+              alt="Step one preview showing an SME posting a task">
           </div>
         </div>
       </div>
@@ -114,7 +86,9 @@
           <h3>Students apply &amp; build</h3>
           <p class="muted">Apply, work on real tasks, and gain practical experience fast.</p>
           <div class="img-wrap">
-            <img src="{{ url_for('static', filename='img/students_apply.png') }}" alt="Students apply and build">
+            <img
+              src="{{ url_for('static', filename='img/student_apply.png') }}"
+              alt="Step two preview showing a student applying to a project">
           </div>
         </div>
       </div>
@@ -124,8 +98,13 @@
         <div class="step-body">
           <h3>Feedback &amp; certificates</h3>
           <p class="muted">Receive structured feedback and earn certificates of completion.</p>
-          <div class="img-wrap">
-            <img src="{{ url_for('static', filename='img/feedback_cert.png') }}" alt="Feedback and certificates">
+          <div class="img-wrap img-wrap--row">
+            <img
+              src="{{ url_for('static', filename='img/feedback.png') }}"
+              alt="Feedback preview showing rating and comments">
+            <img
+              src="{{ url_for('static', filename='img/certificate.png') }}"
+              alt="Certificate preview showing completion certificate">
           </div>
         </div>
       </div>
@@ -146,6 +125,10 @@
         <li>Requirements -> Weighted scoring</li>
         <li>Feedback history -> Quality boost</li>
       </ul>
+      <img
+        class="ai__img"
+        src="{{ url_for('static', filename='img/student_apply.png') }}"
+        alt="Student applying to a project">
     </div>
 
     <div class="ai__diagram" aria-label="AI matching diagram">
@@ -204,7 +187,11 @@
         <div class="preview-panel">
           <h3>Student overview</h3>
           <p class="muted">Recommended projects, feedback summary, certificates, and skill progress.</p>
-          <a class="btn btn--primary btn--sm" href="{{ url_for('main.student_dashboard_preview') }}">Open demo dashboard</a>
+          <img
+            class="preview__img"
+            src="{{ url_for('static', filename='img/help_student.png') }}"
+            alt="Student dashboard illustration">
+          <a class="btn btn--primary btn--sm" href="{{ url_for('main.start', role='student') }}">See student dashboard</a>
         </div>
       </div>
 
@@ -212,7 +199,11 @@
         <div class="preview-panel">
           <h3>SME overview</h3>
           <p class="muted">Post projects, review applicants, track progress, and rate outcomes.</p>
-          <a class="btn btn--primary btn--sm" href="{{ url_for('main.sme_dashboard_preview') }}">Open demo dashboard</a>
+          <img
+            class="preview__img"
+            src="{{ url_for('static', filename='img/help_sme.png') }}"
+            alt="SME dashboard illustration">
+          <a class="btn btn--primary btn--sm" href="{{ url_for('main.start', role='sme') }}">Post a Task (SME)</a>
         </div>
       </div>
     </div>
@@ -251,6 +242,12 @@
   <div class="container">
     <h2 class="section__title">Security &amp; ethics</h2>
     <p class="section__subtitle">Built to be trustworthy and transparent-especially with AI.</p>
+    <div class="security-visual">
+      <img
+        class="security__img"
+        src="{{ url_for('static', filename='img/certificate.png') }}"
+        alt="Certificate example">
+    </div>
 
     <div class="security-grid">
       <div class="security-card">
@@ -301,7 +298,7 @@
     </div>
     <div class="cta__actions">
       <a class="btn btn--primary" href="{{ url_for('main.public_projects') }}">Browse Projects</a>
-      <a class="btn btn--ghost" href="{{ url_for('main.sme_dashboard_preview') }}">Post a Task</a>
+      <a class="btn btn--ghost" href="{{ url_for('main.start', role='sme') }}">Post a Task</a>
     </div>
   </div>
 </section>
