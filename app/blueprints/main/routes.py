@@ -1,8 +1,10 @@
-﻿from flask import Blueprint, current_app, render_template, request
+from datetime import date
+
+from flask import Blueprint, current_app, redirect, render_template, request, url_for
 from flask_login import current_user, login_required
 
 from ...extensions import db
-from ...models import Notification, Project
+from ...models import Application, Certificate, Notification, Project, User
 
 bp = Blueprint("main", __name__)
 
@@ -115,7 +117,7 @@ def public_projects():
     q = request.args.get("q", "").strip()
     page = request.args.get("page", default=1, type=int)
 
-    query = Project.query.filter_by(status="open")
+    query = Project.query.filter(Project.status.in_(["open", "approved"]))
     if q:
         like = f"%{q}%"
         query = query.filter(Project.title.ilike(like) | Project.description.ilike(like))
@@ -180,3 +182,78 @@ def mark_notification_read(notif_id: int):
     item.is_read = True
     db.session.commit()
     return ("OK", 200)
+
+
+@bp.route("/verify", methods=["GET", "POST"])
+def verify_form():
+    if request.method == "POST":
+        certificate_id = (request.form.get("certificate_id") or "").strip()
+        if certificate_id:
+            return redirect(url_for("main.verify_certificate", certificate_id=certificate_id))
+    return render_template("verify_form.html")
+
+
+@bp.get("/verify/<string:certificate_id>")
+def verify_certificate(certificate_id: str):
+    cert = Certificate.query.filter_by(certificate_code=certificate_id).first()
+    if cert is None:
+        return (
+            render_template(
+                "verify_certificate.html",
+                status="not_found",
+                certificate_id=certificate_id,
+                cert=None,
+                details={},
+            ),
+            404,
+        )
+
+    app_item = Application.query.get(cert.application_id)
+    project = app_item.project if app_item else None
+    student = User.query.get(app_item.student_user_id) if app_item else None
+    sme = User.query.get(project.sme_user_id) if project else None
+
+    details = {
+        "student_name": (student.name or student.email) if student else "-",
+        "project_title": project.title if project else "-",
+        "sme_name": (sme.name or sme.email) if sme else "-",
+        "category": project.mode if project else "",
+        "duration": project.duration if project else "",
+        "rating": "",
+    }
+
+    status = "revoked" if cert.is_revoked else "valid"
+    return (
+        render_template(
+            "verify_certificate.html",
+            status=status,
+            certificate_id=certificate_id,
+            cert=cert,
+            details=details,
+        ),
+        200,
+    )
+
+
+@bp.get("/certificate/demo")
+def certificate_demo():
+    certificate_id = "SS-2026-000173"
+    return render_template(
+        "certificate.html",
+        certificate_id=certificate_id,
+        issued_date=date.today().strftime("%d %b %Y"),
+        issued_year=str(date.today().year),
+        student_name="Sami Ibna Zia",
+        student_role="Micro-Intern",
+        project_title="Market Research for Eco-Friendly Packaging",
+        duration="10 days",
+        category="Marketing",
+        rating="4.8",
+        skills="Research, Excel, Presentation",
+        sme_name="GreenLeaf Packaging Ltd",
+        sme_sign_name="A. Rahman",
+        sme_sign_title="Founder / SME Supervisor",
+        platform_sign_name="SkillSync Admin",
+        platform_sign_title="Platform Administrator",
+        verify_url=url_for("main.verify_certificate", certificate_id=certificate_id, _external=True),
+    )

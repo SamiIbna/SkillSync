@@ -3,9 +3,12 @@ import logging
 import os
 
 from dotenv import load_dotenv
-from flask import Flask, render_template, request
+from flask import Flask, flash, redirect, render_template, request, url_for
+from flask_login import current_user, logout_user
+from flask_wtf.csrf import CSRFError
+from werkzeug.middleware.proxy_fix import ProxyFix
 
-from .extensions import db, limiter, login_manager
+from .extensions import csrf, db, limiter, login_manager, migrate
 
 
 class JsonFormatter(logging.Formatter):
@@ -53,7 +56,16 @@ def create_app():
     load_dotenv()
 
     app = Flask(__name__)
-    app.config["SECRET_KEY"] = os.environ.get("SECRET_KEY", "dev")
+
+    secret_key = os.environ.get("SECRET_KEY", "").strip()
+    app_env = os.environ.get("FLASK_ENV", "production").strip().lower()
+    if not secret_key:
+        if app_env == "development":
+            secret_key = "dev-only-change-me"
+        else:
+            raise RuntimeError("SECRET_KEY is not set")
+
+    app.config["SECRET_KEY"] = secret_key
     app.config["SQLALCHEMY_DATABASE_URI"] = os.environ.get("DATABASE_URL", "sqlite:///skillsync.db")
     app.config["SQLALCHEMY_TRACK_MODIFICATIONS"] = False
 
@@ -61,26 +73,50 @@ def create_app():
     app.config["MAX_CONTENT_LENGTH"] = int(os.environ.get("MAX_CONTENT_LENGTH", 5 * 1024 * 1024))
     app.config["CV_MAX_FILE_BYTES"] = int(os.environ.get("CV_MAX_FILE_BYTES", 2 * 1024 * 1024))
     app.config["CV_RETENTION_DAYS"] = int(os.environ.get("CV_RETENTION_DAYS", 180))
+    app.config["CHAT_UPLOAD_FOLDER"] = os.environ.get(
+        "CHAT_UPLOAD_FOLDER", os.path.join(app.static_folder, "uploads")
+    )
+    app.config["CHAT_ALLOWED_EXTENSIONS"] = {
+        x.strip().lower()
+        for x in os.environ.get("CHAT_ALLOWED_EXTENSIONS", "png,jpg,jpeg,pdf,docx,zip,txt").split(",")
+        if x.strip()
+    }
 
     app.config["STORAGE_PROVIDER"] = os.environ.get("STORAGE_PROVIDER", "local").strip().lower()
     app.config["S3_BUCKET"] = os.environ.get("S3_BUCKET", "")
     app.config["S3_REGION"] = os.environ.get("S3_REGION", "us-east-1")
+    app.config["LMSTUDIO_BASE_URL"] = os.environ.get("LMSTUDIO_BASE_URL", "http://localhost:1234").strip()
+    app.config["LMSTUDIO_CHAT_ENDPOINT"] = os.environ.get("LMSTUDIO_CHAT_ENDPOINT", "/v1/chat/completions").strip()
+    app.config["LMSTUDIO_MODEL"] = os.environ.get("LMSTUDIO_MODEL", "local-model").strip()
 
-    app.config["ADMIN_PREFIX"] = os.environ.get("ADMIN_PREFIX", "/_control-panel-9f3a")
+    admin_path = os.environ.get("ADMIN_PATH", "_control-panel-9f3a").strip().lstrip("/")
+    app.config["ADMIN_PATH"] = admin_path
+    app.config["ADMIN_PREFIX"] = os.environ.get("ADMIN_PREFIX", f"/{admin_path}")
     app.config["ADMIN_REQUIRE_KEY"] = _as_bool(os.environ.get("ADMIN_REQUIRE_KEY", "1"), True)
+    app.config["ADMIN_KEY"] = os.environ.get("ADMIN_KEY", "").strip()
     app.config["ADMIN_ALLOWED_IPS"] = {
         x.strip() for x in os.environ.get("ADMIN_ALLOWED_IPS", "").split(",") if x.strip()
     }
+    app.config["ADMIN_SESSION_TTL_SECONDS"] = int(os.environ.get("ADMIN_SESSION_TTL_SECONDS", "900"))
 
     app.config["PER_PAGE"] = int(os.environ.get("PER_PAGE", 10))
     app.config["RATELIMIT_STORAGE_URI"] = os.environ.get("RATELIMIT_STORAGE_URI", "memory://")
 
     os.makedirs(app.config["UPLOAD_FOLDER"], exist_ok=True)
+    os.makedirs(app.config["CHAT_UPLOAD_FOLDER"], exist_ok=True)
+
+    if _as_bool(os.environ.get("TRUST_PROXY", "0"), False):
+        app.wsgi_app = ProxyFix(app.wsgi_app, x_for=1, x_proto=1)
 
     _configure_logging(app)
     _init_sentry(app)
 
+    if app.config["ADMIN_REQUIRE_KEY"] and not app.config["ADMIN_KEY"]:
+        app.logger.warning("ADMIN_REQUIRE_KEY enabled but ADMIN_KEY is empty")
+
     db.init_app(app)
+    migrate.init_app(app, db)
+    csrf.init_app(app)
     login_manager.init_app(app)
     limiter.init_app(app)
 
@@ -94,16 +130,25 @@ def create_app():
             },
         )
 
+    @app.before_request
+    def block_banned_users():
+        if current_user.is_authenticated and getattr(current_user, "is_banned", False):
+            logout_user()
+            flash("Your account has been suspended. Contact support.", "danger")
+            return redirect(url_for("main.home"))
+
     from .blueprints.main.routes import bp as main_bp
     from .blueprints.auth.routes import bp as auth_bp
     from .blueprints.student.routes import bp as student_bp
     from .blueprints.sme.routes import bp as sme_bp
     from .blueprints.admin.routes import bp as admin_bp
+    from .blueprints.engagement.routes import bp as engagement_bp
 
     app.register_blueprint(main_bp)
     app.register_blueprint(auth_bp)
     app.register_blueprint(student_bp, url_prefix="/student")
     app.register_blueprint(sme_bp, url_prefix="/sme")
+    app.register_blueprint(engagement_bp, url_prefix="/engagements")
     app.register_blueprint(admin_bp, url_prefix=app.config["ADMIN_PREFIX"])
 
     @app.context_processor
@@ -111,6 +156,12 @@ def create_app():
         return {
             "admin_require_key": app.config["ADMIN_REQUIRE_KEY"],
         }
+
+    @app.errorhandler(CSRFError)
+    def handle_csrf_error(err):
+        app.logger.warning("csrf_error", extra={"path": request.path, "message": err.description})
+        flash("Security token invalid or expired. Please try again.", "danger")
+        return redirect(request.referrer or url_for("main.home"))
 
     @app.errorhandler(404)
     def not_found(_err):
@@ -122,7 +173,5 @@ def create_app():
 
     with app.app_context():
         from . import models  # noqa: F401
-
-        db.create_all()
 
     return app

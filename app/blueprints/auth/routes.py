@@ -1,10 +1,25 @@
 import re
+import time
 
-from flask import Blueprint, current_app, flash, redirect, request, render_template, url_for
+from flask import Blueprint, current_app, flash, redirect, render_template, request, session, url_for
 from flask_login import current_user, login_required, login_user, logout_user
 
 from ...extensions import db, limiter
-from ...models import Application, Certificate, Feedback, Notification, Project, SMEProfile, StudentProfile, User
+from ...models import (
+    Application,
+    Certificate,
+    CertificateRequest,
+    ChatAttachment,
+    ChatMessage,
+    Engagement,
+    Feedback,
+    Notification,
+    Project,
+    SMEProfile,
+    StudentProfile,
+    User,
+    WorkflowEvent,
+)
 from ...services.storage_service import delete_cv
 
 bp = Blueprint("auth", __name__)
@@ -14,6 +29,11 @@ EMAIL_RE = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
 
 def _valid_email(email: str) -> bool:
     return bool(EMAIL_RE.match(email))
+
+
+def _unlock_admin_session():
+    session["admin_unlocked"] = True
+    session["admin_unlocked_at"] = time.time()
 
 
 @bp.get("/login")
@@ -26,24 +46,39 @@ def login():
 def login_post():
     email = request.form.get("email", "").strip().lower()
     password = request.form.get("password", "")
-    key = request.form.get("k", "").strip()
+    admin_key = (request.form.get("admin_key") or "").strip()
 
     user = User.query.filter_by(email=email).first()
     if not user or not user.check_password(password):
         flash("Invalid email or password", "danger")
         return redirect(url_for("auth.login"))
+    if getattr(user, "is_banned", False):
+        flash("Your account has been suspended. Contact support.", "danger")
+        return redirect(url_for("auth.login"))
     if not user.is_active:
         flash("Your account is inactive. Please contact admin.", "warning")
         return redirect(url_for("auth.login"))
 
+    if user.role == "admin" and current_app.config.get("ADMIN_REQUIRE_KEY", False):
+        configured_key = current_app.config.get("ADMIN_KEY", "").strip()
+        if not configured_key or admin_key != configured_key:
+            flash("Admin key is required for admin access.", "danger")
+            return redirect(url_for("auth.login"))
+
     login_user(user)
-    return redirect(_redirect_by_role(user.role, admin_key=key))
+
+    if user.role == "admin":
+        _unlock_admin_session()
+
+    return redirect(_redirect_by_role(user.role))
 
 
 @bp.get("/logout")
 @login_required
 def logout():
     logout_user()
+    session.pop("admin_unlocked", None)
+    session.pop("admin_unlocked_at", None)
     return redirect(url_for("main.home"))
 
 
@@ -157,6 +192,31 @@ def delete_account():
     else:
         all_app_ids = set(student_app_ids)
 
+    engagement_ids = [row.id for row in Engagement.query.filter((Engagement.student_id == user_id) | (Engagement.sme_id == user_id)).all()]
+    if all_app_ids:
+        app_engagement_ids = [
+            row.id
+            for row in Engagement.query.filter(Engagement.application_id.in_(list(all_app_ids))).all()
+        ]
+        engagement_ids = list(set(engagement_ids + app_engagement_ids))
+
+    if engagement_ids:
+        msg_ids = [
+            row.id for row in ChatMessage.query.filter(ChatMessage.engagement_id.in_(engagement_ids)).all()
+        ]
+        if msg_ids:
+            ChatAttachment.query.filter(ChatAttachment.message_id.in_(msg_ids)).delete(synchronize_session=False)
+            ChatMessage.query.filter(ChatMessage.id.in_(msg_ids)).delete(synchronize_session=False)
+
+        WorkflowEvent.query.filter(WorkflowEvent.engagement_id.in_(engagement_ids)).delete(synchronize_session=False)
+        CertificateRequest.query.filter(CertificateRequest.engagement_id.in_(engagement_ids)).delete(synchronize_session=False)
+        Engagement.query.filter(Engagement.id.in_(engagement_ids)).delete(synchronize_session=False)
+
+    own_msg_ids = [row.id for row in ChatMessage.query.filter_by(sender_id=user_id).all()]
+    if own_msg_ids:
+        ChatAttachment.query.filter(ChatAttachment.message_id.in_(own_msg_ids)).delete(synchronize_session=False)
+        ChatMessage.query.filter(ChatMessage.id.in_(own_msg_ids)).delete(synchronize_session=False)
+
     if all_app_ids:
         Feedback.query.filter(Feedback.application_id.in_(all_app_ids)).delete(synchronize_session=False)
         Certificate.query.filter(Certificate.application_id.in_(all_app_ids)).delete(synchronize_session=False)
@@ -174,17 +234,15 @@ def delete_account():
 
     db.session.commit()
     logout_user()
+    session.pop("admin_unlocked", None)
+    session.pop("admin_unlocked_at", None)
     flash("Your account and related data were deleted.", "success")
     return redirect(url_for("main.home"))
 
 
-def _redirect_by_role(role: str, admin_key: str = ""):
+def _redirect_by_role(role: str):
     if role == "sme":
         return url_for("sme.dashboard")
     if role == "admin":
-        if current_app.config.get("ADMIN_REQUIRE_KEY", True):
-            if admin_key:
-                return url_for("admin.dashboard", k=admin_key)
-            return url_for("main.home")
         return url_for("admin.dashboard")
     return url_for("student.dashboard")

@@ -4,6 +4,7 @@
 <h1 class="h4 mb-3">{% if project %}Edit Project{% else %}Create Project{% endif %}</h1>
 
 <form method="post" action="{% if project %}{{ url_for('sme.project_edit_post', project_id=project.id) }}{% else %}{{ url_for('sme.project_new_post') }}{% endif %}">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
   <div class="mb-3">
     <label class="form-label">Title *</label>
     <input class="form-control" name="title" value="{{ project.title if project else '' }}" required>

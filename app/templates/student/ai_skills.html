@@ -4,6 +4,7 @@
 <h1 class="h4 mb-3">AI Skills Extractor (LM Studio)</h1>
 
 <form method="post" action="{{ url_for('student.ai_skills_post') }}">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
   <div class="mb-3">
     <label class="form-label">Paste CV Text</label>
     <textarea class="form-control" name="cv_text" rows="10">{{ cv_text or '' }}</textarea>

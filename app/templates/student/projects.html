@@ -28,7 +28,11 @@
           <strong>{{ p.title }}</strong>
           <div class="small text-muted">Mode: {{ p.mode }} | Duration: {{ p.duration or 'n/a' }}</div>
         </div>
-        <span class="badge bg-dark">{{ score }}%</span>
+        {% if ai_enabled %}
+          <span class="badge bg-dark">{{ score }}%</span>
+        {% else %}
+          <span class="badge bg-secondary">AI disabled</span>
+        {% endif %}
       </div>
       <div class="small mt-1">{{ p.description[:160] }}{% if p.description|length > 160 %}...{% endif %}</div>
     </a>

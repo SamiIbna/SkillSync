@@ -1,4 +1,4 @@
-﻿# SkillSync
+# SkillSync
 
 SkillSync is a Flask web app that connects university students with SMEs through short, skills-based micro-internships.
 
@@ -54,12 +54,15 @@ Create `.env` in project root. Example:
 
 ```env
 SECRET_KEY=dev-secret-change-me
+ADMIN_PATH=_control-panel-9f3a
 ADMIN_PREFIX=/_control-panel-9f3a
 ADMIN_KEY=replace-with-your-own-secret
 ADMIN_REQUIRE_KEY=1
 ADMIN_ALLOWED_IPS=
 DATABASE_URL=sqlite:///skillsync.db
 LMSTUDIO_BASE_URL=http://127.0.0.1:1234
+LMSTUDIO_CHAT_ENDPOINT=/v1/chat/completions
+LMSTUDIO_MODEL=local-model
 STORAGE_PROVIDER=local
 S3_BUCKET=
 S3_REGION=us-east-1
@@ -82,22 +85,15 @@ App URL:
 
 ## Admin Access
 
-If `ADMIN_REQUIRE_KEY=1`, admin routes require both:
+If `ADMIN_REQUIRE_KEY=1`, admin routes require both:\n\n- Admin user login\n- Valid admin key provided at login (or `X-ADMIN-KEY` header on admin requests)\n\nAdmin dashboard route:\n\n```text\nhttp://127.0.0.1:5000/_control-panel-9f3a/dashboard\n```
 
-- Admin user login
-- Admin key in URL (`?k=...`) or `X-ADMIN-KEY` header
+Hidden admin route path is configurable with:
 
-Admin dashboard route format:
-
-```text
-http://127.0.0.1:5000/_control-panel-9f3a/dashboard?k=<ADMIN_KEY>
+```env
+ADMIN_PATH=_control-panel-9f3a
 ```
 
-Recommended login URL when key gate is enabled:
-
-```text
-http://127.0.0.1:5000/login?k=<ADMIN_KEY>
-```
+The app also supports `ADMIN_PREFIX` for compatibility; if set, it overrides `ADMIN_PATH`.
 
 ## Demo Accounts (Local Dev)
 
@@ -115,6 +111,8 @@ Set:
 
 ```env
 LMSTUDIO_BASE_URL=http://127.0.0.1:1234
+LMSTUDIO_CHAT_ENDPOINT=/v1/chat/completions
+LMSTUDIO_MODEL=local-model
 ```
 
 Then start LM Studio local server and load a model. Skill extraction and AI endpoints will use this URL.
@@ -138,17 +136,7 @@ Use:
 
 (or set process execution policy temporarily).
 
-### 2) Admin route returns 404
-
-With key gate enabled, include `?k=<ADMIN_KEY>` in admin URLs.
-
-### 3) Login returns to home for admin
-
-Use login URL with key:
-
-```text
-/login?k=<ADMIN_KEY>
-```
+### 2) Admin route returns 403\n\nIf key gate is enabled, provide the admin key in the login form.\nYou can also send `X-ADMIN-KEY` for scripted/admin requests.\n\n### 3) First run after removing `db.create_all()`\n\nInitialize migrations and apply schema:\n\n```powershell\nflask db init\nflask db migrate -m "init"\nflask db upgrade\n```
 
 ## Deployment Notes
 
@@ -159,3 +147,4 @@ Use login URL with key:
 ## License
 
 For academic/project use unless otherwise specified by the repository owner.
+

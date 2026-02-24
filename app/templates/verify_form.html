@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="section">
+  <div class="container" style="padding: 24px 0 60px;">
+    <div class="verify-card">
+      <div class="verify-badge">Verification</div>
+      <h1 class="verify-title">Verify a SkillSync certificate</h1>
+      <p class="muted">Enter the certificate ID exactly as shown on the certificate.</p>
+
+      <form method="post" class="verify-form">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <label class="sr-only" for="certificate_id">Certificate ID</label>
+        <input class="input" id="certificate_id" name="certificate_id" placeholder="e.g., SS-2026-000173" required>
+        <button class="btn btn--primary" type="submit">Verify</button>
+      </form>
+
+      <p class="muted" style="margin-top:10px;">
+        Tip: certificate IDs look like <strong>SS-YYYY-XXXXXX</strong>.
+      </p>
+    </div>
+  </div>
+</section>
+{% endblock %}

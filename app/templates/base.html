@@ -1,4 +1,4 @@
-﻿<!doctype html>
+<!doctype html>
 <html lang="en">
 <head>
   <meta charset="utf-8" />
@@ -32,11 +32,7 @@
           {% elif current_user.role == 'sme' %}
             <a class="btn btn--ghost" href="{{ url_for('sme.dashboard') }}">SME</a>
           {% elif current_user.role == 'admin' %}
-            {% if not admin_require_key %}
-              <a class="btn btn--ghost" href="{{ url_for('admin.dashboard') }}">Admin</a>
-            {% elif request.args.get('k') %}
-              <a class="btn btn--ghost" href="{{ url_for('admin.dashboard', k=request.args.get('k')) }}">Admin</a>
-            {% endif %}
+            <a class="btn btn--ghost" href="{{ url_for('admin.dashboard') }}">Admin</a>
           {% endif %}
           <a class="btn btn--primary" href="{{ url_for('auth.logout') }}">Logout</a>
         {% else %}
@@ -86,6 +82,7 @@
       <div>
         <div class="footer__title">Newsletter</div>
         <form class="newsletter" action="#" method="post">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
           <label class="sr-only" for="email">Email</label>
           <input id="email" class="input" placeholder="Email address" />
           <button class="btn btn--primary" type="button">Join</button>

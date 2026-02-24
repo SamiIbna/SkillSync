@@ -13,6 +13,7 @@ class User(UserMixin, db.Model):
     password_hash = db.Column(db.String(255), nullable=False)
     role = db.Column(db.String(20), nullable=False, default="student")
     is_active = db.Column(db.Boolean, nullable=False, default=True)
+    is_banned = db.Column(db.Boolean, nullable=False, default=False)
     created_at = db.Column(db.DateTime, default=datetime.utcnow)
 
     student_profile = db.relationship("StudentProfile", backref="user", uselist=False)
@@ -23,6 +24,9 @@ class User(UserMixin, db.Model):
 
     def check_password(self, pw: str) -> bool:
         return check_password_hash(self.password_hash, pw)
+
+    def is_admin(self) -> bool:
+        return self.role == "admin"
 
 
 @login_manager.user_loader
@@ -74,6 +78,85 @@ class Application(db.Model):
     project = db.relationship("Project", backref=db.backref("applications", lazy=True))
 
 
+class Engagement(db.Model):
+    __tablename__ = "engagement"
+
+    id = db.Column(db.Integer, primary_key=True)
+    application_id = db.Column(db.Integer, db.ForeignKey("application.id"), nullable=False, unique=True, index=True)
+    project_id = db.Column(db.Integer, db.ForeignKey("project.id"), nullable=False, index=True)
+    sme_id = db.Column(db.Integer, db.ForeignKey("user.id"), nullable=False, index=True)
+    student_id = db.Column(db.Integer, db.ForeignKey("user.id"), nullable=False, index=True)
+    status = db.Column(db.String(30), nullable=False, default="selected")
+    progress = db.Column(db.Integer, nullable=False, default=0)
+    started_at = db.Column(db.DateTime, default=datetime.utcnow)
+    updated_at = db.Column(db.DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+    final_submission_url = db.Column(db.String(500), nullable=True)
+    final_submission_note = db.Column(db.Text, nullable=True)
+    submitted_at = db.Column(db.DateTime, nullable=True)
+    approved_at = db.Column(db.DateTime, nullable=True)
+
+    application = db.relationship("Application", backref=db.backref("engagement", uselist=False))
+    project = db.relationship("Project", backref=db.backref("engagements", lazy=True))
+    sme = db.relationship("User", foreign_keys=[sme_id])
+    student = db.relationship("User", foreign_keys=[student_id])
+
+
+class ChatMessage(db.Model):
+    __tablename__ = "chat_message"
+
+    id = db.Column(db.Integer, primary_key=True)
+    engagement_id = db.Column(db.Integer, db.ForeignKey("engagement.id"), nullable=False, index=True)
+    sender_id = db.Column(db.Integer, db.ForeignKey("user.id"), nullable=False, index=True)
+    message = db.Column(db.Text, nullable=True)
+    created_at = db.Column(db.DateTime, default=datetime.utcnow, nullable=False)
+
+    engagement = db.relationship("Engagement", backref=db.backref("messages", lazy=True, cascade="all, delete-orphan"))
+    sender = db.relationship("User")
+
+
+class ChatAttachment(db.Model):
+    __tablename__ = "chat_attachment"
+
+    id = db.Column(db.Integer, primary_key=True)
+    message_id = db.Column(db.Integer, db.ForeignKey("chat_message.id"), nullable=False, index=True)
+    original_name = db.Column(db.String(255), nullable=False)
+    stored_name = db.Column(db.String(255), nullable=False)
+    file_url = db.Column(db.String(500), nullable=False)
+    mime_type = db.Column(db.String(120), nullable=True)
+    size_bytes = db.Column(db.Integer, nullable=True)
+    created_at = db.Column(db.DateTime, default=datetime.utcnow, nullable=False)
+
+    message = db.relationship("ChatMessage", backref=db.backref("attachments", lazy=True, cascade="all, delete-orphan"))
+
+
+class WorkflowEvent(db.Model):
+    __tablename__ = "workflow_event"
+
+    id = db.Column(db.Integer, primary_key=True)
+    engagement_id = db.Column(db.Integer, db.ForeignKey("engagement.id"), nullable=False, index=True)
+    actor_id = db.Column(db.Integer, db.ForeignKey("user.id"), nullable=False, index=True)
+    from_status = db.Column(db.String(30), nullable=True)
+    to_status = db.Column(db.String(30), nullable=False)
+    note = db.Column(db.String(255), nullable=True)
+    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+
+    engagement = db.relationship("Engagement", backref=db.backref("events", lazy=True, cascade="all, delete-orphan"))
+    actor = db.relationship("User")
+
+
+class CertificateRequest(db.Model):
+    __tablename__ = "certificate_request"
+
+    id = db.Column(db.Integer, primary_key=True)
+    engagement_id = db.Column(db.Integer, db.ForeignKey("engagement.id"), nullable=False, unique=True, index=True)
+    student_id = db.Column(db.Integer, db.ForeignKey("user.id"), nullable=False, index=True)
+    status = db.Column(db.String(20), nullable=False, default="pending")
+    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+
+    engagement = db.relationship("Engagement", backref=db.backref("certificate_request", uselist=False))
+    student = db.relationship("User")
+
+
 class Notification(db.Model):
     id = db.Column(db.Integer, primary_key=True)
     user_id = db.Column(db.Integer, db.ForeignKey("user.id"), nullable=False)
@@ -97,3 +180,11 @@ class Certificate(db.Model):
     application_id = db.Column(db.Integer, db.ForeignKey("application.id"), unique=True, nullable=False)
     certificate_code = db.Column(db.String(64), unique=True, nullable=False)
     issued_at = db.Column(db.DateTime, default=datetime.utcnow)
+    is_revoked = db.Column(db.Boolean, default=False, nullable=False)
+    revoked_reason = db.Column(db.String(255), nullable=True)
+    revoked_at = db.Column(db.DateTime, nullable=True)
+
+
+class Setting(db.Model):
+    key = db.Column(db.String(80), primary_key=True)
+    value = db.Column(db.String(255), nullable=False)

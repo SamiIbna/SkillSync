@@ -3,7 +3,7 @@ from flask_login import current_user, login_required
 
 from ...decorators import role_required
 from ...extensions import db
-from ...models import Application, Feedback, Notification, Project, SMEProfile, User
+from ...models import Application, Engagement, Feedback, Notification, Project, SMEProfile, User, WorkflowEvent
 from ...services.certificate_service import create_certificate_for_application
 
 bp = Blueprint("sme", __name__)
@@ -99,7 +99,7 @@ def project_new_post():
         mode=request.form.get("mode", "remote"),
         duration=_safe_text(request.form.get("duration", ""), 120),
         stipend=_safe_text(request.form.get("stipend", ""), 120),
-        status="open",
+        status="pending",
     )
     db.session.add(project)
     db.session.commit()
@@ -156,12 +156,14 @@ def applicants(project_id: int):
 
     apps = pagination.items
     students = {a.student_user_id: User.query.get(a.student_user_id) for a in apps}
+    engagements = {a.id: Engagement.query.filter_by(application_id=a.id).first() for a in apps}
     return render_template(
         "sme/applicants.html",
         project=project,
         applications=apps,
         apps=apps,
         students=students,
+        engagements=engagements,
         pagination=pagination,
     )
 
@@ -189,6 +191,37 @@ def update_application_status(application_id: int):
             message=f"Your application for '{project.title}' is now: {new_status}",
         )
     )
+
+    if new_status == "accepted":
+        engagement = Engagement.query.filter_by(application_id=app_item.id).first()
+        if engagement is None:
+            engagement = Engagement(
+                application_id=app_item.id,
+                project_id=project.id,
+                sme_id=current_user.id,
+                student_id=app_item.student_user_id,
+                status="selected",
+                progress=5,
+            )
+            db.session.add(engagement)
+            db.session.flush()
+            db.session.add(
+                WorkflowEvent(
+                    engagement_id=engagement.id,
+                    actor_id=current_user.id,
+                    from_status=None,
+                    to_status="selected",
+                    note="Student selected",
+                )
+            )
+            db.session.add(
+                Notification(
+                    user_id=app_item.student_user_id,
+                    message=f"You were selected for '{project.title}'.",
+                    link=url_for("engagement.view", engagement_id=engagement.id),
+                )
+            )
+
     db.session.commit()
 
     if new_status == "completed":

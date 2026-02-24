@@ -1,0 +1,10 @@
+<section class="admin-nav-wrap">
+  <div class="container">
+    <div class="admin-nav">
+      <a class="admin-nav__link {% if request.endpoint in ['admin.dashboard', 'admin.dashboard_root'] %}is-active{% endif %}" href="{{ url_for('admin.dashboard') }}">Overview</a>
+      <a class="admin-nav__link {% if request.endpoint == 'admin.users' %}is-active{% endif %}" href="{{ url_for('admin.users') }}">Users</a>
+      <a class="admin-nav__link {% if request.endpoint == 'admin.projects' %}is-active{% endif %}" href="{{ url_for('admin.projects') }}">Projects</a>
+      <a class="admin-nav__link {% if request.endpoint == 'admin.settings' %}is-active{% endif %}" href="{{ url_for('admin.settings') }}">Settings</a>
+    </div>
+  </div>
+</section>

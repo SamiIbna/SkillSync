@@ -1,11 +1,11 @@
-﻿{% extends "base.html" %}
+{% extends "base.html" %}
 {% block content %}
 <section class="section">
   <div class="container" style="max-width: 560px;">
     <div class="dash-card">
       <h1 class="section__title" style="font-size: 28px; margin-bottom: 14px;">Login</h1>
       <form method="post" action="{{ url_for('auth.login_post') }}" class="auth-form">
-        <input type="hidden" name="k" value="{{ request.args.get('k', '') }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
         <label>Email</label>
         <input class="input" name="email" type="email" required>
 
@@ -14,6 +14,9 @@
           <input id="login_password" class="input" name="password" type="password" required>
           <button class="password-toggle" type="button" aria-controls="login_password" aria-label="Show password">Show</button>
         </div>
+
+        <label>Admin access key (admins only)</label>
+        <input class="input" name="admin_key" type="password" autocomplete="off" placeholder="Required only for admin login when enabled">
 
         <button class="btn btn--primary" style="width:100%;" type="submit">Login</button>
       </form>
