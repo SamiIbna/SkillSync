@@ -1,14 +1,103 @@
 {% extends "index.html" %}
 {% block title %}Privacy | SkillSync{% endblock %}
 {% block content %}
-<h1 class="h3 fw-bold">Privacy Policy</h1>
-<p class="text-muted">SkillSync handles profile data, applications, and optional CV uploads for matching and project workflows.</p>
+<div class="row justify-content-center">
+  <div class="col-lg-10 col-xl-9">
+    <h1 class="h3 fw-bold mb-1">Privacy Policy</h1>
+    <div class="text-muted mb-3">Last updated: <span class="fw-semibold">[DD Month YYYY]</span></div>
 
-<ul>
-  <li>Data collected: name, email, role, profile text, project/application activity, optional CV upload.</li>
-  <li>Purpose: matching students with SME projects, notifications, and portfolio/certificate workflows.</li>
-  <li>Storage: private storage (local private directory for demo, optional S3 private bucket in production).</li>
-  <li>Retention: CV and profile data are retained for up to {{ config.get('CV_RETENTION_DAYS', 180) }} days unless deleted earlier.</li>
-  <li>Deletion: users can request deletion by using account-delete controls; related data is removed.</li>
-</ul>
+    <p class="text-muted">
+      SkillSync is a university project platform for student micro-internships and SME collaboration.
+      This page explains what data we collect, how we use it, and your rights.
+    </p>
+
+    <h2 class="h5 fw-semibold mt-4">1) Who we are</h2>
+    <p>
+      SkillSync ("we", "us") operates the SkillSync platform.
+      Contact: <a href="mailto:skillsync@university.local">skillsync@university.local</a>
+    </p>
+
+    <h2 class="h5 fw-semibold mt-4">2) What data we collect</h2>
+    <ul>
+      <li>Account data: name, email, password (stored hashed), and role (Student/SME/Admin).</li>
+      <li>Profile data: profile text (skills, education, experience) and portfolio links.</li>
+      <li>Applications and workflow: projects posted/applied to, application status, selection decisions, progress/status updates, and submissions.</li>
+      <li>Messaging: chat messages between SMEs and students.</li>
+      <li>Uploads (optional): CV files and chat attachments you choose to upload.</li>
+      <li>Technical/security data: session identifiers, IP address, and basic device/browser info used for security and troubleshooting.</li>
+    </ul>
+
+    <h2 class="h5 fw-semibold mt-4">3) Why we use your data</h2>
+    <ul>
+      <li>To create and manage accounts and authenticate users.</li>
+      <li>To match students with SME projects and run application/selection workflows.</li>
+      <li>To enable project communication (chat) and collaboration (attachments).</li>
+      <li>To support portfolio/certificate workflows, including certificate verification.</li>
+      <li>To keep the platform secure (prevent abuse, investigate incidents, maintain audit logs).</li>
+    </ul>
+
+    <h2 class="h5 fw-semibold mt-4">4) Lawful bases (UK GDPR)</h2>
+    <p>We rely on the following lawful bases:</p>
+    <ul>
+      <li>Contract: processing needed to provide the SkillSync service (accounts, applications, messaging, certificates).</li>
+      <li>Legitimate interests: platform security, preventing misuse, and improving reliability (balanced against your rights).</li>
+      <li>Legal obligation: if required to comply with applicable law (more relevant in production).</li>
+    </ul>
+    <p><strong>We do not sell your personal data.</strong></p>
+
+    <h2 class="h5 fw-semibold mt-4">5) Who can see your data</h2>
+    <ul>
+      <li>Students can access their own profile, applications, messages, uploads, and certificates.</li>
+      <li>SMEs can access projects they post and applications submitted to those projects (including relevant student profile/CV details), plus messages and attachments shared with selected students.</li>
+      <li>Admins may access data only as needed for support, security, and abuse investigations.</li>
+    </ul>
+
+    <h2 class="h5 fw-semibold mt-4">6) Storage</h2>
+    <ul>
+      <li>Prototype/demo: data is stored in the application database and a private local uploads directory on the hosting machine.</li>
+      <li>Production option (if enabled): uploads may be stored in a private object storage bucket (e.g., S3) with restricted access.</li>
+      <li>Access is restricted using role-based access controls.</li>
+    </ul>
+
+    <h2 class="h5 fw-semibold mt-4">7) Retention and deletion</h2>
+    <ul>
+      <li>Retention (default): profile and CV/upload data may be retained for up to 180 days unless deleted earlier.</li>
+      <li>You can delete your account using account deletion controls (where available) or by contacting us.</li>
+      <li>Minimal audit/security logs may be retained for a limited period to protect the service and investigate abuse.</li>
+    </ul>
+
+    <h2 class="h5 fw-semibold mt-4">8) Certificates and verification</h2>
+    <p>
+      Certificate verification is designed to confirm authenticity. The verification page
+      (<code>/verify/&lt;certificate_id&gt;</code>) should display only the minimum information needed
+      (for example: valid/invalid status, certificate title, issue date, issuer) and should not expose sensitive profile data.
+    </p>
+
+    <h2 class="h5 fw-semibold mt-4">9) Cookies</h2>
+    <p>
+      SkillSync uses essential cookies/session storage for login, session security, and CSRF protection.
+      If analytics/marketing cookies are added in future, we will provide a cookie banner and consent controls.
+    </p>
+
+    <h2 class="h5 fw-semibold mt-4">10) Security</h2>
+    <ul>
+      <li>Password hashing and secure session handling.</li>
+      <li>Role-based access controls for protected pages and data.</li>
+      <li>Upload controls (type/size limits) and access restrictions for files.</li>
+      <li>Monitoring and logging for suspicious activity.</li>
+    </ul>
+    <p>No online service can be guaranteed 100% secure, but we aim to reduce risk and respond quickly.</p>
+
+    <h2 class="h5 fw-semibold mt-4">11) Your rights</h2>
+    <p>
+      You can request access to your data, correction of inaccurate data, and deletion where applicable.
+      To make a request, contact: <a href="mailto:skillsync@university.local">skillsync@university.local</a>
+    </p>
+
+    <h2 class="h5 fw-semibold mt-4">12) Changes</h2>
+    <p>
+      We may update this policy. The "Last updated" date will be revised when changes are made.
+    </p>
+  </div>
+</div>
 {% endblock %}

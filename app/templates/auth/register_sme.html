@@ -18,6 +18,16 @@
           <button class="password-toggle" type="button" aria-controls="register_sme_password" aria-label="Show password">Show</button>
         </div>
 
+        <label style="display:flex; align-items:flex-start; gap:10px; font-weight:600;">
+          <input type="checkbox" name="terms_accept" required style="margin-top: 4px;">
+          <span>
+            I have read and agree to the
+            <a href="{{ url_for('main.terms') }}#sme-terms" target="_blank" rel="noopener">Terms of Use and SME Terms</a>,
+            and I have read the
+            <a href="{{ url_for('main.privacy') }}" target="_blank" rel="noopener">Privacy Policy</a>.
+          </span>
+        </label>
+
         <button class="btn btn--primary" style="width:100%;" type="submit">Create SME account</button>
       </form>
 

@@ -22,11 +22,45 @@
       <a class="btn btn--secondary" href="{{ url_for('admin.users') }}">Manage Users</a>
       <a class="btn btn--ghost" href="{{ url_for('admin.settings') }}">Settings</a>
       <a class="btn btn--ghost" href="{{ url_for('main.verify_form') }}">Check Certificate</a>
+      <form method="post" action="{{ url_for('admin.run_automations') }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button class="btn btn--primary" type="submit">Run Automation Now</button>
+      </form>
     </div>
 
     <div>
       <strong>AI matching:</strong>
       <span class="admin-pill">{{ "Enabled" if ai_enabled else "Disabled" }}</span>
+    </div>
+
+    <div class="dash-card">
+      <h2 class="section__title" style="font-size:22px;">Automation Alerts</h2>
+      <p class="section__subtitle">System-generated items that need admin attention.</p>
+
+      {% if alerts %}
+      <div style="display:grid; gap:10px; margin-top:10px;">
+        {% for a in alerts %}
+        <div class="panel" style="padding:12px;">
+          <div style="display:flex; justify-content:space-between; gap:10px; flex-wrap:wrap;">
+            <div style="font-weight:900;">{{ a.title }}</div>
+            <span class="admin-alert-pill admin-alert-pill--{{ a.severity }}">{{ a.severity }}</span>
+          </div>
+          <div class="muted" style="margin-top:6px;">{{ a.message }}</div>
+          <div style="display:flex; gap:10px; flex-wrap:wrap; margin-top:10px;">
+            {% if a.link %}
+            <a class="btn btn--secondary btn--sm" href="{{ a.link }}">Open</a>
+            {% endif %}
+            <form method="post" action="{{ url_for('admin.resolve_alert', alert_id=a.id) }}">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <button class="btn btn--primary btn--sm" type="submit">Resolve</button>
+            </form>
+          </div>
+        </div>
+        {% endfor %}
+      </div>
+      {% else %}
+      <p class="muted">No alerts right now.</p>
+      {% endif %}
     </div>
 
     <div class="admin-head">

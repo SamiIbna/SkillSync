@@ -11,6 +11,11 @@ bp = Blueprint("main", __name__)
 EMAIL_RE = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
 
 
+@bp.get("/health")
+def health():
+    return {"ok": True}, 200
+
+
 @bp.get("/")
 def home():
     projects = [

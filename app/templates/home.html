@@ -25,10 +25,10 @@
     </div>
 
     <div class="hero__visual" aria-hidden="true">
-      <img
-        class="hero__img"
-        src="{{ url_for('static', filename='img/collab.png') }}"
-        alt="">
+      <div class="tilt" data-tilt>
+        <img class="tilt__img" src="{{ url_for('static', filename='img/collab.png') }}" alt="">
+        <div class="tilt__glow"></div>
+      </div>
     </div>
   </div>
 

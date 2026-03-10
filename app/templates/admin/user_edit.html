@@ -40,6 +40,13 @@
         <a class="btn btn--secondary" href="{{ url_for('admin.users') }}">Back</a>
       </div>
     </form>
+
+    <form method="post" action="{{ url_for('admin.admin_generate_reset_link', user_id=user.id) }}" class="dash-card" style="max-width: 700px;">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <h2 class="dash-card__title">Password Recovery</h2>
+      <p class="muted">Generate a one-time reset link for this user.</p>
+      <button class="btn btn--secondary" type="submit">Generate reset link</button>
+    </form>
   </div>
 </section>
 {% endblock %}
