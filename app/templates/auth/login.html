@@ -19,6 +19,7 @@
       </form>
 
       <div style="margin-top: 14px; display: flex; gap: 12px; flex-wrap: wrap;">
+        <a href="{{ url_for('auth.forgot_password') }}">Forgot password?</a>
         <a href="{{ url_for('auth.register_student') }}">Register as Student</a>
         <a href="{{ url_for('auth.register_sme') }}">Register as SME</a>
       </div>

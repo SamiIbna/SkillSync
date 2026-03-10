@@ -1,14 +1,147 @@
 {% extends "index.html" %}
 {% block title %}Terms | SkillSync{% endblock %}
 {% block content %}
-<h1 class="h3 fw-bold">Terms of Use</h1>
-<p class="text-muted">By using SkillSync, you agree to use the platform for legitimate educational and SME collaboration purposes.</p>
+<div class="row justify-content-center">
+  <div class="col-lg-10 col-xl-9">
+    <h1 class="h3 fw-bold mb-1">Terms of Use</h1>
+    <div class="text-muted mb-3">Last updated: <span class="fw-semibold">[DD Month YYYY]</span></div>
 
-<ul>
-  <li>Users are responsible for accurate profile and project information.</li>
-  <li>SMEs must provide lawful project tasks and fair feedback.</li>
-  <li>Students retain ownership of their original submissions unless explicitly transferred by separate agreement.</li>
-  <li>Platform operators may moderate abusive content and suspend misuse.</li>
-  <li>Service availability and AI features are best effort; fallbacks are provided when local AI is unavailable.</li>
-</ul>
+    <p class="text-muted mb-3">
+      By using SkillSync, you agree to use the platform for legitimate educational and SME collaboration purposes.
+      These are the general Terms of Use. Additional terms apply depending on whether you register as a Student or an SME.
+    </p>
+
+    <div class="alert alert-light border small">
+      <div class="fw-semibold">Quick links</div>
+      <div class="d-flex flex-wrap gap-3 mt-1">
+        <a href="#student-terms" class="text-decoration-none">Student Terms</a>
+        <a href="#sme-terms" class="text-decoration-none">SME Terms</a>
+        <a href="{{ url_for('main.privacy') }}" class="text-decoration-none">Privacy Policy</a>
+      </div>
+    </div>
+
+    <h2 class="h5 fw-semibold mt-4">1) Accounts and eligibility</h2>
+    <ul>
+      <li>You must provide accurate information and keep your account details up to date.</li>
+      <li>You are responsible for keeping your login credentials secure.</li>
+      <li>We may suspend or terminate accounts that breach these Terms or pose a security risk.</li>
+    </ul>
+
+    <h2 class="h5 fw-semibold mt-4">2) Acceptable use</h2>
+    <p>You agree not to:</p>
+    <ul>
+      <li>Harass, threaten, discriminate, or post hateful content.</li>
+      <li>Upload illegal content, malware, or attempt to bypass security controls.</li>
+      <li>Impersonate others or misrepresent certificates, skills, or work.</li>
+      <li>Scrape, overload, reverse engineer, or interfere with the platform.</li>
+    </ul>
+
+    <h2 class="h5 fw-semibold mt-4">3) User content (profiles, messages, uploads)</h2>
+    <ul>
+      <li>You keep ownership of content you create/upload (profile text, messages, attachments).</li>
+      <li>You grant SkillSync permission to host, process, and display your content only to operate the service (for example: showing an application to the SME who posted the project).</li>
+      <li>You must only upload content you have the right to share.</li>
+    </ul>
+
+    <h2 class="h5 fw-semibold mt-4">4) Messaging and attachments</h2>
+    <ul>
+      <li>Messaging is provided to support project collaboration and auditability.</li>
+      <li>Do not share sensitive personal data unless it is necessary for the project and you are comfortable sharing it.</li>
+      <li>We may remove content or restrict accounts to protect users and the platform.</li>
+    </ul>
+
+    <h2 class="h5 fw-semibold mt-4">5) Certificates and verification</h2>
+    <ul>
+      <li>Certificates reflect activity/completion within SkillSync and do not guarantee employment outcomes.</li>
+      <li>We may revoke or mark certificates invalid if fraud, misuse, or errors are detected.</li>
+      <li>Verification is intended to confirm authenticity and should show only minimal details.</li>
+    </ul>
+
+    <h2 class="h5 fw-semibold mt-4">6) Availability and changes</h2>
+    <ul>
+      <li>SkillSync is provided on a best-effort basis (especially for prototype features).</li>
+      <li>We may update, change, or remove features for maintenance, performance, or security.</li>
+    </ul>
+
+    <h2 class="h5 fw-semibold mt-4">7) Liability (important)</h2>
+    <ul>
+      <li>SkillSync facilitates matching and collaboration; it is not responsible for user decisions, project outcomes, or the quality of work delivered.</li>
+      <li>To the maximum extent permitted by law, we are not liable for indirect or consequential losses (for example: lost profits).</li>
+      <li>Nothing in these terms limits liability where it cannot be excluded under law (for example: fraud).</li>
+    </ul>
+
+    <h2 class="h5 fw-semibold mt-4">8) Termination</h2>
+    <ul>
+      <li>You can stop using the platform at any time.</li>
+      <li>We can suspend/terminate accounts for breaches, abuse, or security reasons.</li>
+    </ul>
+
+    <h2 class="h5 fw-semibold mt-4">9) Governing law</h2>
+    <p>These terms are governed by the laws of England and Wales.</p>
+
+    <h2 class="h5 fw-semibold mt-4">10) Contact</h2>
+    <p>Contact: <a href="mailto:skillsync@university.local">skillsync@university.local</a></p>
+
+    <h2 id="student-terms" class="h4 fw-bold mt-4">Student Terms (Additional)</h2>
+    <p class="text-muted">These apply if you register as a Student.</p>
+
+    <h3 class="h6 fw-semibold mt-3">A) Profile and applications</h3>
+    <ul>
+      <li>Your profile/CV information must be truthful and not misleading.</li>
+      <li>You understand SMEs will use your profile/application data to assess suitability.</li>
+    </ul>
+
+    <h3 class="h6 fw-semibold mt-3">B) Submissions and plagiarism</h3>
+    <ul>
+      <li>You must not submit plagiarised work or work you do not have rights to submit.</li>
+      <li>You agree to deliver work in line with the project scope and timeline (as stated on SkillSync or agreed in chat).</li>
+    </ul>
+
+    <h3 class="h6 fw-semibold mt-3">C) Confidentiality</h3>
+    <ul>
+      <li>If you receive confidential information from an SME, you must keep it confidential and only use it for the project.</li>
+    </ul>
+
+    <h3 class="h6 fw-semibold mt-3">D) Certificates</h3>
+    <ul>
+      <li>Certificates may require completion criteria (final submission + SME confirmation).</li>
+      <li>Fraud attempts may lead to account termination and certificate revocation.</li>
+    </ul>
+
+    <h3 class="h6 fw-semibold mt-3">E) Student IP (default)</h3>
+    <p class="mb-0">
+      Unless a project explicitly states otherwise, students retain ownership of original submissions.
+      SMEs receive a licence to review and use submissions for the purposes of evaluating and completing the project.
+    </p>
+
+    <h2 id="sme-terms" class="h4 fw-bold mt-4">SME Terms (Additional)</h2>
+    <p class="text-muted">These apply if you register as an SME.</p>
+
+    <h3 class="h6 fw-semibold mt-3">A) Posting projects and selection</h3>
+    <ul>
+      <li>You must post lawful, accurate projects with clear requirements and fair expectations.</li>
+      <li>You must not post discriminatory or unlawful requirements.</li>
+      <li>You are responsible for your own selection decisions.</li>
+    </ul>
+
+    <h3 class="h6 fw-semibold mt-3">B) Use of applicant information</h3>
+    <ul>
+      <li>You may use applicant information only for assessing and managing the project.</li>
+      <li>You must not use applicant data for unrelated marketing unless you have a separate lawful basis and permission.</li>
+    </ul>
+
+    <h3 class="h6 fw-semibold mt-3">C) Certificates and approvals</h3>
+    <ul>
+      <li>If you can issue/trigger certificates, you must only approve completion when criteria are met.</li>
+      <li>Fraud or misuse can result in certificate revocation and account restriction.</li>
+    </ul>
+
+    <h3 class="h6 fw-semibold mt-3">D) Confidentiality and IP expectations</h3>
+    <p class="mb-0">
+      You should clearly state confidentiality and IP expectations in the project brief.
+      By default, students retain ownership of original submissions and you receive a licence to use the deliverables for the project purposes,
+      unless the project brief explicitly states otherwise.
+    </p>
+  </div>
+</div>
 {% endblock %}

@@ -7,6 +7,11 @@ from ...models import Notification, Project
 bp = Blueprint("main", __name__)
 
 
+@bp.get("/health")
+def health():
+    return {"ok": True}, 200
+
+
 @bp.get("/")
 def home():
     projects = [

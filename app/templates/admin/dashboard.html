@@ -1,27 +1,115 @@
-﻿{% extends "base.html" %}
+{% extends "base.html" %}
 {% block content %}
+{% include "admin/_nav.html" %}
 <section class="section">
-  <div class="container">
-    <h1 class="section__title">Admin Dashboard</h1>
-
-    <div class="dash-grid" style="margin-top: 10px;">
-      <div class="dash-card">
-        <div class="dash-card__label muted">Total Users</div>
-        <div class="dash-card__big">{{ user_count }}</div>
-      </div>
-      <div class="dash-card">
-        <div class="dash-card__label muted">Total Projects</div>
-        <div class="dash-card__big">{{ project_count }}</div>
-      </div>
-      <div class="dash-card">
-        <div class="dash-card__label muted">Open Projects</div>
-        <div class="dash-card__big">{{ open_count }}</div>
-      </div>
+  <div class="container admin-shell">
+    <div class="admin-head">
+      <h1 class="section__title">Admin Overview</h1>
+      <p class="section__subtitle">Manager summary and governance controls.</p>
     </div>
 
-    <div style="display:flex; gap:10px; margin-top:14px; flex-wrap:wrap;">
-      <a class="btn btn--secondary" href="{{ url_for('admin.users', k=request.args.get('k')) }}">Manage Users</a>
-      <a class="btn btn--secondary" href="{{ url_for('admin.projects', k=request.args.get('k')) }}">Manage Projects</a>
+    <div class="admin-kpi-grid">
+      <article class="admin-kpi"><div class="admin-kpi__label">Total Users</div><div class="admin-kpi__value">{{ total_users }}</div></article>
+      <article class="admin-kpi"><div class="admin-kpi__label">Total Projects</div><div class="admin-kpi__value">{{ total_projects }}</div></article>
+      <article class="admin-kpi"><div class="admin-kpi__label">Pending Projects</div><div class="admin-kpi__value">{{ pending_projects }}</div></article>
+      <article class="admin-kpi"><div class="admin-kpi__label">Approved Projects</div><div class="admin-kpi__value">{{ approved_projects }}</div></article>
+      <article class="admin-kpi"><div class="admin-kpi__label">Rejected Projects</div><div class="admin-kpi__value">{{ rejected_projects }}</div></article>
+      <article class="admin-kpi"><div class="admin-kpi__label">Banned Users</div><div class="admin-kpi__value">{{ banned_users }}</div></article>
+    </div>
+
+    <div class="admin-actions">
+      <a class="btn btn--secondary" href="{{ url_for('admin.projects', status='pending') }}">Moderate Projects</a>
+      <a class="btn btn--secondary" href="{{ url_for('admin.users') }}">Manage Users</a>
+      <a class="btn btn--ghost" href="{{ url_for('admin.settings') }}">Settings</a>
+      <a class="btn btn--ghost" href="{{ url_for('main.verify_form') }}">Check Certificate</a>
+      <form method="post" action="{{ url_for('admin.run_automations') }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button class="btn btn--primary" type="submit">Run Automation Now</button>
+      </form>
+    </div>
+
+    <div>
+      <strong>AI matching:</strong>
+      <span class="admin-pill">{{ "Enabled" if ai_enabled else "Disabled" }}</span>
+    </div>
+
+    <div class="dash-card">
+      <h2 class="section__title" style="font-size:22px;">Automation Alerts</h2>
+      <p class="section__subtitle">System-generated items that need admin attention.</p>
+
+      {% if alerts %}
+      <div style="display:grid; gap:10px; margin-top:10px;">
+        {% for a in alerts %}
+        <div class="panel" style="padding:12px;">
+          <div style="display:flex; justify-content:space-between; gap:10px; flex-wrap:wrap;">
+            <div style="font-weight:900;">{{ a.title }}</div>
+            <span class="admin-alert-pill admin-alert-pill--{{ a.severity }}">{{ a.severity }}</span>
+          </div>
+          <div class="muted" style="margin-top:6px;">{{ a.message }}</div>
+          <div style="display:flex; gap:10px; flex-wrap:wrap; margin-top:10px;">
+            {% if a.link %}
+            <a class="btn btn--secondary btn--sm" href="{{ a.link }}">Open</a>
+            {% endif %}
+            <form method="post" action="{{ url_for('admin.resolve_alert', alert_id=a.id) }}">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <button class="btn btn--primary btn--sm" type="submit">Resolve</button>
+            </form>
+          </div>
+        </div>
+        {% endfor %}
+      </div>
+      {% else %}
+      <p class="muted">No alerts right now.</p>
+      {% endif %}
+    </div>
+
+    <div class="admin-head">
+      <h2 class="section__title" style="font-size:24px;">Recent Certificates</h2>
+      <p class="section__subtitle">Verify and revoke/unrevoke issued certificates.</p>
+    </div>
+
+    <div class="table-wrap">
+      <table class="ss-table">
+        <thead>
+          <tr>
+            <th>Code</th>
+            <th>Student</th>
+            <th>Project</th>
+            <th>Issued</th>
+            <th>Status</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for c in cert_rows %}
+          <tr>
+            <td>{{ c.code }}</td>
+            <td>{{ c.student }}</td>
+            <td>{{ c.project }}</td>
+            <td>{{ c.issued_at.strftime('%Y-%m-%d') if c.issued_at else '-' }}</td>
+            <td><span class="admin-pill">{{ c.status }}</span></td>
+            <td>
+              <div class="admin-row-actions">
+                <a class="btn btn--secondary btn--sm" href="{{ url_for('main.verify_certificate', certificate_id=c.code) }}">Open</a>
+                {% if c.status == 'Valid' %}
+                <form method="post" action="{{ url_for('admin.revoke_certificate', certificate_id=c.id) }}">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                  <button class="btn btn--secondary btn--sm" type="submit">Revoke</button>
+                </form>
+                {% else %}
+                <form method="post" action="{{ url_for('admin.unrevoke_certificate', certificate_id=c.id) }}">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                  <button class="btn btn--primary btn--sm" type="submit">Unrevoke</button>
+                </form>
+                {% endif %}
+              </div>
+            </td>
+          </tr>
+          {% else %}
+          <tr><td colspan="6" class="muted">No certificates issued yet.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
     </div>
   </div>
 </section>
