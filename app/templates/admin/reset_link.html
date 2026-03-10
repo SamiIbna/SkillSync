@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% block content %}
+{% include "admin/_nav.html" %}
+<section class="section">
+  <div class="container" style="max-width: 860px;">
+    <div class="dash-card">
+      <h1 class="section__title" style="font-size: 26px;">Password reset link</h1>
+      <p class="muted">Copy and send this link to the user. It expires and can only be used once.</p>
+
+      <div class="panel" style="padding: 12px; margin-top: 10px; overflow-wrap:anywhere;">
+        <div style="font-weight:900;">User:</div>
+        <div class="muted">{{ user.email }}</div>
+
+        <div style="font-weight:900; margin-top:10px;">Reset link:</div>
+        <div style="font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 13px;">
+          {{ reset_link }}
+        </div>
+      </div>
+
+      <div style="margin-top: 12px;">
+        <a class="btn btn--secondary" href="{{ url_for('admin.edit_user', user_id=user.id) }}">Back</a>
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}
