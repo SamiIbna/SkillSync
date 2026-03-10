@@ -18,6 +18,7 @@
         </div>
         {% if not n.is_read %}
           <form method="post" action="{{ url_for('main.mark_notification_read', notif_id=n.id) }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
             <button class="btn btn-sm btn-outline-dark">Mark read</button>
           </form>
         {% endif %}

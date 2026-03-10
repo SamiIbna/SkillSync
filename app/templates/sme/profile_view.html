@@ -25,6 +25,7 @@
   <div class="fw-semibold text-danger">Delete Account</div>
   <p class="small text-muted mb-2">This deletes your profile, projects, and related data.</p>
   <form method="post" action="{{ url_for('auth.delete_account') }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
     <input class="form-control form-control-sm mb-2" type="password" name="password" placeholder="Confirm password" required>
     <button class="btn btn-danger btn-sm" type="submit">Delete my account</button>
   </form>

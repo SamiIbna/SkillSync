@@ -1,10 +1,11 @@
-﻿{% extends "base.html" %}
+{% extends "base.html" %}
 {% block content %}
 <section class="section">
   <div class="container" style="max-width: 620px;">
     <div class="dash-card">
       <h1 class="section__title" style="font-size: 28px; margin-bottom: 14px;">Register as Student</h1>
       <form method="post" action="{{ url_for('auth.register_student_post') }}" class="auth-form">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
         <label>Full name</label>
         <input class="input" name="full_name" required>
 
@@ -16,6 +17,16 @@
           <input id="register_student_password" class="input" name="password" type="password" required>
           <button class="password-toggle" type="button" aria-controls="register_student_password" aria-label="Show password">Show</button>
         </div>
+
+        <label style="display:flex; align-items:flex-start; gap:10px; font-weight:600;">
+          <input type="checkbox" name="terms_accept" required style="margin-top: 4px;">
+          <span>
+            I have read and agree to the
+            <a href="{{ url_for('main.terms') }}#student-terms" target="_blank" rel="noopener">Terms of Use and Student Terms</a>,
+            and I have read the
+            <a href="{{ url_for('main.privacy') }}" target="_blank" rel="noopener">Privacy Policy</a>.
+          </span>
+        </label>
 
         <button class="btn btn--primary" style="width:100%;" type="submit">Create student account</button>
       </form>

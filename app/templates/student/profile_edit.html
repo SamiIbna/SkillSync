@@ -8,6 +8,7 @@
 </div>
 
 <form class="mt-3" method="post" action="{{ url_for('student.profile_edit_post') }}">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
   <div class="mb-3">
     <label class="form-label">About me</label>
     <textarea class="form-control" name="bio" rows="4">{{ profile.bio if profile else "" }}</textarea>

@@ -1,14 +1,18 @@
-﻿{% extends "base.html" %}
+{% extends "base.html" %}
 {% block content %}
+{% include "admin/_nav.html" %}
 <section class="section">
-  <div class="container">
-    <h1 class="section__title">Admin Users</h1>
-
-    <form class="filters" method="get" style="margin: 10px 0 16px;">
-      <input type="hidden" name="k" value="{{ request.args.get('k', '') }}">
-      <input class="input input--small" name="q" placeholder="Search name/email" value="{{ q }}">
-      <button class="btn btn--primary btn--sm" type="submit">Search</button>
-    </form>
+  <div class="container admin-shell">
+    <div class="admin-head admin-head--split">
+      <div>
+        <h1 class="section__title">User Management</h1>
+        <p class="section__subtitle">View users, ban/unban accounts, and promote admins.</p>
+      </div>
+      <form class="filters" method="get">
+        <input class="input input--small" name="q" placeholder="Search name/email" value="{{ q }}">
+        <button class="btn btn--primary btn--sm" type="submit">Search</button>
+      </form>
+    </div>
 
     <div class="table-wrap">
       <table class="ss-table">
@@ -17,6 +21,7 @@
             <th>Name</th>
             <th>Email</th>
             <th>Role</th>
+            <th>Banned</th>
             <th>Active</th>
             <th>Actions</th>
           </tr>
@@ -26,36 +31,48 @@
           <tr>
             <td>{{ u.name }}</td>
             <td>{{ u.email }}</td>
-            <td>{{ u.role }}</td>
+            <td><span class="admin-pill">{{ u.role }}</span></td>
+            <td>{{ 'Yes' if u.is_banned else 'No' }}</td>
             <td>{{ 'Yes' if u.is_active else 'No' }}</td>
             <td>
-              <div style="display:flex; gap:8px; flex-wrap:wrap;">
-                <form method="post" action="{{ url_for('admin.toggle_active', user_id=u.id, k=request.args.get('k')) }}">
-                  <button class="btn btn--secondary btn--sm" type="submit">{% if u.is_active %}Deactivate{% else %}Activate{% endif %}</button>
+              <div class="admin-row-actions">
+                <a class="btn btn--secondary btn--sm" href="{{ url_for('admin.edit_user', user_id=u.id) }}">Edit</a>
+                {% if u.role != 'admin' and not u.is_banned %}
+                <form method="post" action="{{ url_for('admin.ban_user', user_id=u.id) }}">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                  <button class="btn btn--secondary btn--sm" type="submit">Ban</button>
                 </form>
+                {% endif %}
+                {% if u.is_banned %}
+                <form method="post" action="{{ url_for('admin.unban_user', user_id=u.id) }}">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                  <button class="btn btn--secondary btn--sm" type="submit">Unban</button>
+                </form>
+                {% endif %}
                 {% if u.role != 'admin' %}
-                <form method="post" action="{{ url_for('admin.promote', user_id=u.id, k=request.args.get('k')) }}">
-                  <button class="btn btn--primary btn--sm" type="submit">Promote</button>
+                <form method="post" action="{{ url_for('admin.promote', user_id=u.id) }}">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                  <button class="btn btn--primary btn--sm" type="submit">Make Admin</button>
                 </form>
                 {% endif %}
               </div>
             </td>
           </tr>
           {% else %}
-          <tr><td colspan="5" class="muted">No users found.</td></tr>
+          <tr><td colspan="6" class="muted">No users found.</td></tr>
           {% endfor %}
         </tbody>
       </table>
     </div>
 
     {% if pagination and pagination.pages > 1 %}
-      <div style="display:flex; gap:10px; align-items:center; margin-top:14px; flex-wrap:wrap;">
+      <div class="admin-pagination">
         {% if pagination.has_prev %}
-          <a class="btn btn--secondary btn--sm" href="{{ url_for('admin.users', q=q, k=request.args.get('k'), page=pagination.prev_num) }}">Previous</a>
+          <a class="btn btn--secondary btn--sm" href="{{ url_for('admin.users', q=q, page=pagination.prev_num) }}">Previous</a>
         {% endif %}
         <span class="muted">Page {{ pagination.page }} of {{ pagination.pages }}</span>
         {% if pagination.has_next %}
-          <a class="btn btn--secondary btn--sm" href="{{ url_for('admin.users', q=q, k=request.args.get('k'), page=pagination.next_num) }}">Next</a>
+          <a class="btn btn--secondary btn--sm" href="{{ url_for('admin.users', q=q, page=pagination.next_num) }}">Next</a>
         {% endif %}
       </div>
     {% endif %}

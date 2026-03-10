@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="section">
+  <div class="container" style="max-width: 720px;">
+    <div class="dash-card">
+      {% if role == "sme" %}
+        <h1 class="section__title">Post a task as an SME</h1>
+        <p class="muted">To post tasks and review applicants, you need an SME account.</p>
+
+        <ul class="muted" style="margin-top:10px; line-height:1.8;">
+          <li>Post micro-projects with clear deliverables</li>
+          <li>Review applicants and select a student</li>
+          <li>Track progress and give feedback</li>
+          <li>Approve completion for certificate issuance</li>
+        </ul>
+
+        {% if wrong_role %}
+          <div class="flash flash--warning" style="margin-top:12px;">
+            You are logged in, but not as an SME account.
+          </div>
+        {% endif %}
+
+        <div style="display:flex; gap:12px; flex-wrap:wrap; margin-top:16px;">
+          <a class="btn btn--primary" href="{{ url_for('auth.login') }}">Login</a>
+          <a class="btn btn--secondary" href="{{ url_for('auth.register_sme') }}">Register as SME</a>
+          <a class="btn btn--ghost" href="{{ url_for('main.public_projects') }}">Browse projects</a>
+        </div>
+      {% else %}
+        <h1 class="section__title">Student dashboard access</h1>
+        <p class="muted">To apply for projects, track progress, and download certificates, you need a student account.</p>
+
+        <ul class="muted" style="margin-top:10px; line-height:1.8;">
+          <li>Apply to micro-projects</li>
+          <li>Track your engagement workflow</li>
+          <li>Chat with SME after selection</li>
+          <li>Request certificates after completion</li>
+        </ul>
+
+        {% if wrong_role %}
+          <div class="flash flash--warning" style="margin-top:12px;">
+            You are logged in, but not as a student account.
+          </div>
+        {% endif %}
+
+        <div style="display:flex; gap:12px; flex-wrap:wrap; margin-top:16px;">
+          <a class="btn btn--primary" href="{{ url_for('auth.login') }}">Login</a>
+          <a class="btn btn--secondary" href="{{ url_for('auth.register_student') }}">Register as Student</a>
+          <a class="btn btn--ghost" href="{{ url_for('main.public_projects') }}">Browse projects</a>
+        </div>
+      {% endif %}
+    </div>
+  </div>
+</section>
+{% endblock %}

@@ -1,0 +1,123 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="section">
+  <div class="container" style="padding:24px 0 60px;">
+    <div class="project-card engagement-card">
+      <div class="engagement-head">
+        <div>
+          <h1 class="section__title" style="margin:0;">{{ engagement.project.title }}</h1>
+          <div class="muted">
+            Status: <strong>{{ engagement.status }}</strong> | Progress: <strong>{{ engagement.progress }}%</strong>
+          </div>
+        </div>
+        <div><span class="meta-pill">{{ engagement.project.mode or "Project" }}</span></div>
+      </div>
+
+      <div class="engagement-pipeline">
+        {% for s in ["selected", "in_progress", "submitted", "completed"] %}
+          <span class="pipeline-step {% if engagement.status == s %}is-active{% endif %}">{{ s.replace("_", " ") }}</span>
+        {% endfor %}
+      </div>
+
+      <div class="engagement-progressbar">
+        <div class="engagement-progressbar__fill" style="width: {{ engagement.progress }}%;"></div>
+      </div>
+
+      {% if current_user.id == engagement.student_id %}
+      <form method="post" action="{{ url_for('engagement.progress', engagement_id=engagement.id) }}" class="engagement-inline-form">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <input class="input input--small" type="number" name="progress" min="0" max="100" value="{{ engagement.progress }}">
+        <button class="btn btn--secondary btn--sm" type="submit">Update progress</button>
+      </form>
+      {% endif %}
+
+      {% if current_user.id == engagement.student_id and engagement.status in ["selected", "in_progress"] %}
+      <form method="post" action="{{ url_for('engagement.submit', engagement_id=engagement.id) }}" class="engagement-block-form">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <div class="muted" style="font-weight:900;">Final submission</div>
+        <input class="input" name="final_submission_url" placeholder="Submission link (GitHub / Drive / Portfolio URL)" required>
+        <textarea class="input" name="final_submission_note" rows="3" placeholder="Short note (what you delivered, how to test)"></textarea>
+        <button class="btn btn--primary" type="submit">Submit deliverable</button>
+      </form>
+      {% endif %}
+
+      {% if current_user.id == engagement.sme_id and engagement.status == "submitted" %}
+      <form method="post" action="{{ url_for('engagement.approve', engagement_id=engagement.id) }}" class="engagement-inline-form">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button class="btn btn--primary" type="submit">Approve work (Mark completed)</button>
+      </form>
+      {% endif %}
+
+      {% if engagement.final_submission_url %}
+      <div class="engagement-submission">
+        <div class="muted"><strong>Submission URL:</strong> <a href="{{ engagement.final_submission_url }}" target="_blank" rel="noopener">{{ engagement.final_submission_url }}</a></div>
+        {% if engagement.final_submission_note %}
+          <div class="muted"><strong>Note:</strong> {{ engagement.final_submission_note }}</div>
+        {% endif %}
+      </div>
+      {% endif %}
+
+      {% if current_user.id == engagement.student_id and engagement.status == "completed" %}
+      <div class="alert">
+        <strong>Completed!</strong> You can now request your certificate.
+        <div style="margin-top:10px;">
+          <form method="post" action="{{ url_for('engagement.certificate_request', engagement_id=engagement.id) }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button class="btn btn--primary btn--sm" type="submit">Issue Certificate</button>
+          </form>
+        </div>
+      </div>
+      {% endif %}
+    </div>
+
+    <div class="project-card" style="margin-top:14px;">
+      <h2 class="section__title" style="font-size:24px;">Workflow History</h2>
+      <div class="engagement-events">
+        {% for evt in events %}
+          <div class="engagement-event">
+            <div class="muted">{{ evt.created_at.strftime("%d %b %Y %H:%M") }}</div>
+            <div><strong>{{ evt.from_status or "-" }}</strong> -> <strong>{{ evt.to_status }}</strong></div>
+            {% if evt.note %}<div class="muted">{{ evt.note }}</div>{% endif %}
+          </div>
+        {% else %}
+          <div class="muted">No workflow events yet.</div>
+        {% endfor %}
+      </div>
+    </div>
+
+    <div class="project-card" style="margin-top:14px;">
+      <h2 class="section__title" style="font-size:24px;">Chat</h2>
+      <div class="chat-wrap">
+        <div class="chat-box">
+          {% for m in messages %}
+            <div class="msg {{ 'mine' if m.sender_id == current_user.id else 'theirs' }}">
+              {% if m.message %}
+                <div class="bubble">{{ m.message }}</div>
+              {% endif %}
+              {% for a in m.attachments %}
+                <a class="attachment" href="{{ url_for('engagement.download_attachment', attachment_id=a.id) }}">[file] {{ a.original_name }}</a>
+              {% endfor %}
+              <div class="time">{{ m.created_at.strftime("%d %b %H:%M") }}</div>
+            </div>
+          {% else %}
+            <div class="muted">No messages yet.</div>
+          {% endfor %}
+        </div>
+      </div>
+
+      <form method="post" action="{{ url_for('engagement.message', engagement_id=engagement.id) }}" class="chat-input" style="margin-top:10px;">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <input class="input" name="message" placeholder="Type a message..." required>
+        <button class="btn btn--primary" type="submit">Send</button>
+      </form>
+
+      <form method="post" action="{{ url_for('engagement.upload', engagement_id=engagement.id) }}" enctype="multipart/form-data" class="chat-input" style="margin-top:10px;">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <input class="input" name="message" placeholder="Optional message with attachment">
+        <input class="input" type="file" name="file" required>
+        <button class="btn btn--secondary" type="submit">Upload</button>
+      </form>
+    </div>
+  </div>
+</section>
+{% endblock %}

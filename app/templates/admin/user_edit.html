@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+{% block content %}
+{% include "admin/_nav.html" %}
+<section class="section">
+  <div class="container admin-shell">
+    <div class="admin-head">
+      <h1 class="section__title">Edit User</h1>
+      <p class="section__subtitle">Update account details and moderation state.</p>
+    </div>
+
+    <form method="post" class="dash-card" style="max-width: 700px;">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <div class="auth-form">
+        <label>Name</label>
+        <input class="input" name="name" value="{{ user.name }}">
+
+        <label>Email</label>
+        <input class="input" type="email" name="email" value="{{ user.email }}" required>
+
+        <label>Role</label>
+        <select class="input" name="role">
+          <option value="student" {% if user.role == 'student' %}selected{% endif %}>student</option>
+          <option value="sme" {% if user.role == 'sme' %}selected{% endif %}>sme</option>
+          <option value="admin" {% if user.role == 'admin' %}selected{% endif %}>admin</option>
+        </select>
+
+        <label style="display:flex; gap:10px; align-items:center; font-weight:900;">
+          <input type="checkbox" name="is_active" {% if user.is_active %}checked{% endif %}>
+          Active
+        </label>
+
+        <label style="display:flex; gap:10px; align-items:center; font-weight:900;">
+          <input type="checkbox" name="is_banned" {% if user.is_banned %}checked{% endif %}>
+          Banned
+        </label>
+      </div>
+
+      <div class="admin-actions" style="margin-top: 14px;">
+        <button class="btn btn--primary" type="submit">Save Changes</button>
+        <a class="btn btn--secondary" href="{{ url_for('admin.users') }}">Back</a>
+      </div>
+    </form>
+
+    <form method="post" action="{{ url_for('admin.admin_generate_reset_link', user_id=user.id) }}" class="dash-card" style="max-width: 700px;">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <h2 class="dash-card__title">Password Recovery</h2>
+      <p class="muted">Generate a one-time reset link for this user.</p>
+      <button class="btn btn--secondary" type="submit">Generate reset link</button>
+    </form>
+  </div>
+</section>
+{% endblock %}

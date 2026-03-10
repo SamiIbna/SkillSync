@@ -1,16 +1,28 @@
-﻿{% extends "base.html" %}
+{% extends "base.html" %}
 {% block content %}
+{% include "admin/_nav.html" %}
 <section class="section">
-  <div class="container">
-    <h1 class="section__title">Admin Projects</h1>
+  <div class="container admin-shell">
+    <div class="admin-head admin-head--split">
+      <div>
+        <h1 class="section__title">Project Moderation</h1>
+        <p class="section__subtitle">Approve or reject pending SME tasks.</p>
+      </div>
+      <div class="admin-actions">
+        <a class="btn {% if status == 'pending' %}btn--primary{% else %}btn--secondary{% endif %} btn--sm" href="{{ url_for('admin.projects', status='pending') }}">Pending</a>
+        <a class="btn {% if status == 'approved' %}btn--primary{% else %}btn--secondary{% endif %} btn--sm" href="{{ url_for('admin.projects', status='approved') }}">Approved</a>
+        <a class="btn {% if status == 'rejected' %}btn--primary{% else %}btn--secondary{% endif %} btn--sm" href="{{ url_for('admin.projects', status='rejected') }}">Rejected</a>
+      </div>
+    </div>
 
-    <div class="table-wrap" style="margin-top: 10px;">
+    <div class="table-wrap">
       <table class="ss-table">
         <thead>
           <tr>
             <th>Title</th>
             <th>Status</th>
             <th>Mode</th>
+            <th>SME ID</th>
             <th>Created</th>
             <th>Actions</th>
           </tr>
@@ -19,34 +31,42 @@
           {% for p in projects %}
           <tr>
             <td>{{ p.title }}</td>
-            <td>{{ p.status }}</td>
+            <td><span class="admin-pill">{{ p.status }}</span></td>
             <td>{{ p.mode }}</td>
+            <td>{{ p.sme_user_id }}</td>
             <td>{{ p.created_at.strftime('%Y-%m-%d') }}</td>
             <td>
-              {% if p.status != 'closed' %}
-                <form method="post" action="{{ url_for('admin.close_project', project_id=p.id, k=request.args.get('k')) }}">
-                  <button class="btn btn--secondary btn--sm" type="submit">Close</button>
+              {% if status == 'pending' %}
+              <div class="admin-row-actions">
+                <form method="post" action="{{ url_for('admin.approve_project', project_id=p.id) }}">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                  <button class="btn btn--primary btn--sm" type="submit">Approve</button>
                 </form>
+                <form method="post" action="{{ url_for('admin.reject_project', project_id=p.id) }}">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                  <button class="btn btn--secondary btn--sm" type="submit">Reject</button>
+                </form>
+              </div>
               {% else %}
-                <span class="muted">Closed</span>
+              <span class="muted">No actions</span>
               {% endif %}
             </td>
           </tr>
           {% else %}
-          <tr><td colspan="5" class="muted">No projects found.</td></tr>
+          <tr><td colspan="6" class="muted">No projects found.</td></tr>
           {% endfor %}
         </tbody>
       </table>
     </div>
 
     {% if pagination and pagination.pages > 1 %}
-      <div style="display:flex; gap:10px; align-items:center; margin-top:14px; flex-wrap:wrap;">
+      <div class="admin-pagination">
         {% if pagination.has_prev %}
-          <a class="btn btn--secondary btn--sm" href="{{ url_for('admin.projects', k=request.args.get('k'), page=pagination.prev_num) }}">Previous</a>
+          <a class="btn btn--secondary btn--sm" href="{{ url_for('admin.projects', status=status, page=pagination.prev_num) }}">Previous</a>
         {% endif %}
         <span class="muted">Page {{ pagination.page }} of {{ pagination.pages }}</span>
         {% if pagination.has_next %}
-          <a class="btn btn--secondary btn--sm" href="{{ url_for('admin.projects', k=request.args.get('k'), page=pagination.next_num) }}">Next</a>
+          <a class="btn btn--secondary btn--sm" href="{{ url_for('admin.projects', status=status, page=pagination.next_num) }}">Next</a>
         {% endif %}
       </div>
     {% endif %}

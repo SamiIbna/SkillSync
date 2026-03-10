@@ -3,12 +3,13 @@ from datetime import datetime
 
 from flask import Blueprint, abort, current_app, flash, redirect, render_template, request, url_for
 from flask_login import current_user, login_required
+from sqlalchemy import func
+from sqlalchemy.exc import IntegrityError
 from werkzeug.utils import secure_filename
 
-from ...ai.lmstudio import chat
 from ...decorators import role_required
 from ...extensions import db, limiter
-from ...models import Application, Certificate, Notification, Project, StudentProfile
+from ...models import Application, Certificate, Engagement, Notification, Project, Setting, StudentProfile, User
 from ...services.ai_service import extract_skills_from_cv
 from ...services.matching_service import match_score
 from ...services.storage_service import cv_download_response, save_cv
@@ -21,6 +22,15 @@ PDF_SIGNATURE = b"%PDF"
 
 def _safe_text(value: str, max_len: int = 2000) -> str:
     return (value or "").strip()[:max_len]
+
+
+@bp.get("/")
+def student_root():
+    if not current_user.is_authenticated:
+        return redirect(url_for("main.start", role="student"))
+    if current_user.role != "student":
+        return redirect(url_for("main.start", role="student"))
+    return redirect(url_for("student.dashboard"))
 
 
 def allowed_file(filename: str) -> bool:
@@ -48,13 +58,18 @@ def _pdf_is_valid(file_storage) -> tuple[bool, str]:
 @role_required("student")
 def dashboard():
     profile = StudentProfile.query.filter_by(user_id=current_user.id).first()
-    projects = Project.query.filter_by(status="open").order_by(Project.created_at.desc()).limit(10).all()
+    projects = Project.query.filter(Project.status.in_(["open", "approved"])).order_by(Project.created_at.desc()).limit(10).all()
+    setting = db.session.get(Setting, "ai_matching_enabled")
+    ai_enabled = (setting.value.lower() == "true") if setting else True
     scored = []
     for project in projects:
-        score, common = match_score(profile.skills if profile else "", project.required_skills)
+        if ai_enabled:
+            score, common = match_score(profile.skills if profile else "", project.required_skills)
+        else:
+            score, common = (0, [])
         scored.append((project, score, common))
     scored.sort(key=lambda x: x[1], reverse=True)
-    return render_template("student/dashboard.html", profile=profile, scored_projects=scored[:5])
+    return render_template("student/dashboard.html", profile=profile, scored_projects=scored[:5], ai_enabled=ai_enabled)
 
 
 @bp.get("/profile")
@@ -150,6 +165,11 @@ def extract_skills():
     profile = StudentProfile.query.filter_by(user_id=current_user.id).first()
     if not profile:
         abort(400)
+    setting = db.session.get(Setting, "ai_matching_enabled")
+    ai_enabled = (setting.value.lower() == "true") if setting else True
+    if not ai_enabled:
+        flash("AI features are currently disabled by admin.", "warning")
+        return redirect(url_for("student.profile_view"))
 
     if not profile.cv_text.strip():
         flash("Please paste CV text first, then try AI extraction.", "warning")
@@ -178,7 +198,7 @@ def projects():
     mode = request.args.get("mode", "").strip().lower()
     page = request.args.get("page", default=1, type=int)
 
-    query = Project.query.filter_by(status="open")
+    query = Project.query.filter(Project.status.in_(["open", "approved"]))
     if q:
         query = query.filter(Project.title.ilike(f"%{q}%") | Project.description.ilike(f"%{q}%"))
     if mode in {"remote", "onsite", "hybrid"}:
@@ -190,11 +210,93 @@ def projects():
         error_out=False,
     )
 
+    setting = db.session.get(Setting, "ai_matching_enabled")
+    ai_enabled = (setting.value.lower() == "true") if setting else True
     scored = []
     for project in pagination.items:
-        score, common = match_score(profile.skills if profile else "", project.required_skills)
+        if ai_enabled:
+            score, common = match_score(profile.skills if profile else "", project.required_skills)
+        else:
+            score, common = (0, [])
         scored.append((project, score, common))
-    return render_template("student/projects.html", profile=profile, scored_projects=scored, q=q, mode=mode, pagination=pagination)
+    return render_template(
+        "student/projects.html",
+        profile=profile,
+        scored_projects=scored,
+        q=q,
+        mode=mode,
+        pagination=pagination,
+        ai_enabled=ai_enabled,
+    )
+
+
+@bp.get("/jobs")
+@login_required
+@role_required("student")
+def jobs():
+    profile = StudentProfile.query.filter_by(user_id=current_user.id).first()
+
+    q = (request.args.get("q") or "").strip()
+    mode = (request.args.get("mode") or "").strip().lower()
+    location = (request.args.get("location") or "").strip()
+    duration = (request.args.get("duration") or "").strip()
+    paid_only = (request.args.get("paid") or "").strip() == "1"
+    sort = (request.args.get("sort") or "match").strip().lower()
+
+    query = Project.query.filter(Project.status.in_(["open", "approved"]))
+    if q:
+        like = f"%{q}%"
+        query = query.filter(
+            Project.title.ilike(like) | Project.description.ilike(like) | Project.required_skills.ilike(like)
+        )
+
+    if mode in {"remote", "hybrid", "onsite"}:
+        query = query.filter(Project.mode == mode)
+
+    if location:
+        query = query.filter(Project.location.ilike(f"%{location}%"))
+
+    if duration:
+        query = query.filter(Project.duration.ilike(f"%{duration}%"))
+
+    if paid_only:
+        query = query.filter(func.length(func.trim(Project.stipend)) > 0)
+
+    projects = query.order_by(Project.created_at.desc()).all()
+
+    setting = db.session.get(Setting, "ai_matching_enabled")
+    ai_enabled = (setting.value.lower() == "true") if setting else True
+
+    scored = []
+    for p in projects:
+        if ai_enabled and profile:
+            score, common = match_score(profile.skills or "", p.required_skills or "")
+        else:
+            score, common = (0, [])
+        scored.append((p, score, common))
+
+    if sort == "recent":
+        scored.sort(key=lambda x: x[0].created_at or 0, reverse=True)
+    else:
+        scored.sort(key=lambda x: x[1], reverse=True)
+
+    suggested = scored[:5] if ai_enabled and profile else []
+
+    return render_template(
+        "student/jobs.html",
+        profile=profile,
+        scored_projects=scored,
+        suggested=suggested,
+        ai_enabled=ai_enabled,
+        filters={
+            "q": q,
+            "mode": mode,
+            "location": location,
+            "duration": duration,
+            "paid": "1" if paid_only else "",
+            "sort": sort,
+        },
+    )
 
 
 @bp.get("/projects/<int:project_id>")
@@ -204,18 +306,31 @@ def project_detail(project_id: int):
     profile = StudentProfile.query.filter_by(user_id=current_user.id).first()
     project = Project.query.get_or_404(project_id)
     existing = Application.query.filter_by(project_id=project.id, student_user_id=current_user.id).first()
-    score, common = match_score(profile.skills if profile else "", project.required_skills)
-    return render_template("student/project_detail.html", project=project, existing=existing, score=score, common=common)
+    if project.status not in {"open", "approved"} and existing is None:
+        abort(404)
+    setting = db.session.get(Setting, "ai_matching_enabled")
+    ai_enabled = (setting.value.lower() == "true") if setting else True
+    if ai_enabled:
+        score, common = match_score(profile.skills if profile else "", project.required_skills)
+    else:
+        score, common = (0, [])
+    return render_template(
+        "student/project_detail.html",
+        project=project,
+        existing=existing,
+        score=score,
+        common=common,
+        ai_enabled=ai_enabled,
+    )
 
 
-@bp.post("/apply/<int:project_id>")
 @bp.post("/projects/<int:project_id>/apply")
 @login_required
 @role_required("student")
 @limiter.limit("20 per hour")
 def apply(project_id: int):
     project = Project.query.get_or_404(project_id)
-    if project.status != "open":
+    if project.status not in {"open", "approved"}:
         flash("This project is closed.", "warning")
         return redirect(url_for("student.projects"))
 
@@ -228,7 +343,12 @@ def apply(project_id: int):
     app_item = Application(project_id=project.id, student_user_id=current_user.id, message=message, status="submitted")
     db.session.add(app_item)
     db.session.add(Notification(user_id=project.sme_user_id, message=f"New application for '{project.title}'"))
-    db.session.commit()
+    try:
+        db.session.commit()
+    except IntegrityError:
+        db.session.rollback()
+        flash("You already applied to this project.", "warning")
+        return redirect(url_for("student.applications"))
 
     flash("Application submitted!", "success")
     return redirect(url_for("student.applications"))
@@ -239,15 +359,8 @@ def apply(project_id: int):
 @role_required("student")
 def applications():
     apps = Application.query.filter_by(student_user_id=current_user.id).order_by(Application.created_at.desc()).all()
-    return render_template("student/applications.html", applications=apps, apps=apps)
-
-
-@bp.get("/notifications")
-@login_required
-@role_required("student")
-def notifications():
-    notes = Notification.query.filter_by(user_id=current_user.id).order_by(Notification.created_at.desc()).all()
-    return render_template("student/notifications.html", notes=notes)
+    engagements = {a.id: Engagement.query.filter_by(application_id=a.id).first() for a in apps}
+    return render_template("student/applications.html", applications=apps, apps=apps, engagements=engagements)
 
 
 @bp.get("/certificate/<int:application_id>")
@@ -257,32 +370,45 @@ def certificate(application_id: int):
     app_item = Application.query.get_or_404(application_id)
     if app_item.student_user_id != current_user.id:
         abort(403)
+
     cert = Certificate.query.filter_by(application_id=app_item.id).first()
     if not cert:
         flash("Certificate not yet issued. It will appear after completion.", "warning")
         return redirect(url_for("student.applications"))
-    return render_template("student/certificate.html", application=app_item, certificate=cert)
+
+    if cert.is_revoked:
+        flash("This certificate has been revoked by admin.", "warning")
+        return redirect(url_for("student.applications"))
+
+    profile = StudentProfile.query.filter_by(user_id=current_user.id).first()
+    project = app_item.project
+    student_name = (profile.full_name if profile and profile.full_name else current_user.name) or current_user.email
+    skills = (profile.skills if profile and profile.skills else project.required_skills) or "N/A"
+    sme_user = User.query.get(project.sme_user_id)
+    sme_name = (sme_user.name or sme_user.email) if sme_user else "SME Partner"
+
+    return render_template(
+        "certificate.html",
+        certificate_id=cert.certificate_code,
+        issued_date=cert.issued_at.strftime("%d %b %Y"),
+        issued_year=str(cert.issued_at.year),
+        student_name=student_name,
+        student_role="Micro-Intern",
+        project_title=project.title,
+        duration=project.duration or "N/A",
+        category=project.mode or "N/A",
+        rating="5.0" if app_item.status == "completed" else "N/A",
+        skills=skills,
+        sme_name=sme_name,
+        sme_sign_name="SME Supervisor",
+        sme_sign_title="Project Supervisor",
+        platform_sign_name="SkillSync Admin",
+        platform_sign_title="Platform Administrator",
+        verify_url=url_for("main.verify_certificate", certificate_id=cert.certificate_code, _external=True),
+    )
 
 
-@bp.get("/ai/skills")
-@login_required
-@role_required("student")
-def ai_skills():
-    return render_template("student/ai_skills.html")
 
 
-@bp.post("/ai/skills")
-@login_required
-@role_required("student")
-@limiter.limit("10 per minute")
-def ai_skills_post():
-    text = _safe_text(request.form.get("cv_text", ""), 20000)
-    if not text:
-        flash("Please paste CV text first.", "warning")
-        return render_template("student/ai_skills.html", output="", cv_text=text)
 
-    try:
-        out = chat(text)
-    except Exception:
-        out = "- Python\n- Flask\n- SQL\n- HTML/CSS\n- Git\n\n(AI server not available - showing sample output)"
-    return render_template("student/ai_skills.html", output=out, cv_text=text)
+

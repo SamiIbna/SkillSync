@@ -10,6 +10,7 @@
       <th>Student</th>
       <th>Status</th>
       <th>Applied</th>
+      <th>Workflow</th>
       <th>Actions</th>
       <th>Feedback</th>
     </tr>
@@ -22,9 +23,18 @@
         <td><span class="badge bg-dark">{{ a.status }}</span></td>
         <td class="text-muted small">{{ a.created_at.strftime('%Y-%m-%d') }}</td>
         <td>
+          {% set e = engagements.get(a.id) %}
+          {% if e %}
+            <a href="{{ url_for('engagement.view', engagement_id=e.id) }}">Open</a>
+          {% else %}
+            <span class="text-muted small">Not started</span>
+          {% endif %}
+        </td>
+        <td>
           <form class="d-flex gap-2" method="post" action="{{ url_for('sme.update_application_status', application_id=a.id) }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
             <select class="form-select form-select-sm" name="status">
-              {% for st in ['pending','accepted','rejected','completed','shortlisted','submitted'] %}
+              {% for st in ['shortlisted','accepted','rejected'] %}
                 <option value="{{ st }}" {% if a.status==st %}selected{% endif %}>{{ st }}</option>
               {% endfor %}
             </select>
@@ -36,7 +46,7 @@
         </td>
       </tr>
     {% else %}
-      <tr><td colspan="5" class="text-muted">No applicants yet.</td></tr>
+      <tr><td colspan="6" class="text-muted">No applicants yet.</td></tr>
     {% endfor %}
   </tbody>
 </table>

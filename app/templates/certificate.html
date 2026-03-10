@@ -1,0 +1,107 @@
+﻿<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>SkillSync Certificate</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/certificate.css') }}">
+</head>
+
+<body>
+  <main class="page">
+    <section class="cert">
+      <header class="cert__header">
+        <div class="brand">
+          <div class="brand__mark">SS</div>
+          <div class="brand__text">
+            <div class="brand__name">SkillSync</div>
+            <div class="brand__tag">Micro-Internships • AI Matching • Structured Feedback</div>
+          </div>
+        </div>
+
+        <div class="meta">
+          <div class="meta__item">
+            <div class="meta__label">Certificate ID</div>
+            <div class="meta__value">{{ certificate_id }}</div>
+          </div>
+          <div class="meta__item">
+            <div class="meta__label">Issued</div>
+            <div class="meta__value">{{ issued_date }}</div>
+          </div>
+        </div>
+      </header>
+
+      <div class="cert__titleBlock">
+        <div class="cert__kicker">Certificate of Completion</div>
+        <h1 class="cert__title">This certifies that</h1>
+      </div>
+
+      <div class="recipient">
+        <div class="recipient__name">{{ student_name }}</div>
+        <div class="recipient__desc">
+          has successfully completed the SkillSync micro-internship project:
+        </div>
+      </div>
+
+      <div class="project">
+        <div class="project__name">"{{ project_title }}"</div>
+        <div class="project__details">
+          <span><strong>Role:</strong> {{ student_role }}</span>
+          <span><strong>Duration:</strong> {{ duration }}</span>
+          <span><strong>Category:</strong> {{ category }}</span>
+        </div>
+      </div>
+
+      <div class="feedback">
+        <div class="feedback__item">
+          <div class="feedback__label">Overall Rating</div>
+          <div class="feedback__value">{{ rating }}/5</div>
+        </div>
+        <div class="feedback__item">
+          <div class="feedback__label">Key Skills Demonstrated</div>
+          <div class="feedback__value">{{ skills }}</div>
+        </div>
+        <div class="feedback__item">
+          <div class="feedback__label">Verified by</div>
+          <div class="feedback__value">{{ sme_name }}</div>
+        </div>
+      </div>
+
+      <footer class="cert__footer">
+        <div class="sign">
+          <div class="sign__line"></div>
+          <div class="sign__name">{{ sme_sign_name }}</div>
+          <div class="sign__role">{{ sme_sign_title }}</div>
+          <div class="sign__org">{{ sme_name }}</div>
+        </div>
+
+        <div class="seal">
+          <div class="seal__inner">
+            <div class="seal__top">VERIFIED</div>
+            <div class="seal__mid">SkillSync</div>
+            <div class="seal__bot">{{ issued_year }}</div>
+          </div>
+        </div>
+
+        <div class="sign">
+          <div class="sign__line"></div>
+          <div class="sign__name">{{ platform_sign_name }}</div>
+          <div class="sign__role">{{ platform_sign_title }}</div>
+          <div class="sign__org">SkillSync</div>
+        </div>
+      </footer>
+
+      <div class="verify">
+        <div class="verify__label">Verify:</div>
+        <div class="verify__value">{{ verify_url }}</div>
+      </div>
+
+      <div class="actions no-print">
+        <button onclick="window.print()" class="btnPrint">Print / Save as PDF</button>
+      </div>
+
+    </section>
+  </main>
+</body>
+</html>
+
