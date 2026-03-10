@@ -1,6 +1,7 @@
 import json
 import logging
 import os
+from datetime import timedelta
 
 from dotenv import load_dotenv
 from flask import Flask, flash, redirect, render_template, request, url_for
@@ -58,9 +59,10 @@ def create_app():
     app = Flask(__name__)
 
     secret_key = os.environ.get("SECRET_KEY", "").strip()
-    app_env = os.environ.get("FLASK_ENV", "production").strip().lower()
+    app_env = os.environ.get("APP_ENV", os.environ.get("FLASK_ENV", "development")).strip().lower()
+    is_prod = app_env == "production"
     if not secret_key:
-        if app_env == "development":
+        if not is_prod:
             secret_key = "dev-only-change-me"
         else:
             raise RuntimeError("SECRET_KEY is not set")
@@ -87,7 +89,14 @@ def create_app():
     app.config["S3_REGION"] = os.environ.get("S3_REGION", "us-east-1")
     app.config["LMSTUDIO_BASE_URL"] = os.environ.get("LMSTUDIO_BASE_URL", "http://localhost:1234").strip()
     app.config["LMSTUDIO_CHAT_ENDPOINT"] = os.environ.get("LMSTUDIO_CHAT_ENDPOINT", "/v1/chat/completions").strip()
-    app.config["LMSTUDIO_MODEL"] = os.environ.get("LMSTUDIO_MODEL", "local-model").strip()
+    app.config["LMSTUDIO_MODEL"] = os.environ.get("LMSTUDIO_MODEL", "openai/gpt-oss-20b").strip()
+    app.config["SMTP_HOST"] = os.environ.get("SMTP_HOST", "").strip()
+    app.config["SMTP_PORT"] = int(os.environ.get("SMTP_PORT", "587"))
+    app.config["SMTP_USERNAME"] = os.environ.get("SMTP_USERNAME", "").strip()
+    app.config["SMTP_PASSWORD"] = os.environ.get("SMTP_PASSWORD", "").strip()
+    app.config["SMTP_USE_TLS"] = os.environ.get("SMTP_USE_TLS", "1").strip().lower() in {"1", "true", "yes", "on"}
+    app.config["MAIL_FROM"] = os.environ.get("MAIL_FROM", "").strip()
+    app.config["MAIL_FROM_NAME"] = os.environ.get("MAIL_FROM_NAME", "SkillSync").strip()
 
     admin_path = os.environ.get("ADMIN_PATH", "_control-panel").strip().lstrip("/")
     app.config["ADMIN_PATH"] = admin_path
@@ -100,7 +109,19 @@ def create_app():
     app.config["ADMIN_SESSION_TTL_SECONDS"] = int(os.environ.get("ADMIN_SESSION_TTL_SECONDS", "900"))
 
     app.config["PER_PAGE"] = int(os.environ.get("PER_PAGE", 10))
+    app.config["PASSWORD_RESET_TTL_MINUTES"] = int(os.environ.get("PASSWORD_RESET_TTL_MINUTES", "30"))
     app.config["RATELIMIT_STORAGE_URI"] = os.environ.get("RATELIMIT_STORAGE_URI", "memory://")
+    app.config["ADMIN_PENDING_PROJECT_HOURS"] = int(os.environ.get("ADMIN_PENDING_PROJECT_HOURS", "24"))
+    app.config["ADMIN_ENGAGEMENT_STALE_DAYS"] = int(os.environ.get("ADMIN_ENGAGEMENT_STALE_DAYS", "3"))
+    app.config["ADMIN_SUBMITTED_WAIT_HOURS"] = int(os.environ.get("ADMIN_SUBMITTED_WAIT_HOURS", "48"))
+    app.config["ADMIN_CERTREQ_PENDING_HOURS"] = int(os.environ.get("ADMIN_CERTREQ_PENDING_HOURS", "24"))
+    app.config["ADMIN_CERT_APPROVED_MISSING_HOURS"] = int(
+        os.environ.get("ADMIN_CERT_APPROVED_MISSING_HOURS", "1")
+    )
+    app.config["SESSION_COOKIE_HTTPONLY"] = True
+    app.config["SESSION_COOKIE_SECURE"] = is_prod
+    app.config["SESSION_COOKIE_SAMESITE"] = os.environ.get("SESSION_COOKIE_SAMESITE", "Lax")
+    app.config["PERMANENT_SESSION_LIFETIME"] = timedelta(days=7)
 
     os.makedirs(app.config["UPLOAD_FOLDER"], exist_ok=True)
     os.makedirs(app.config["PRIVATE_UPLOAD_DIR"], exist_ok=True)
@@ -139,12 +160,22 @@ def create_app():
             flash("Your account has been suspended. Contact support.", "danger")
             return redirect(url_for("main.home"))
 
+    @app.after_request
+    def add_security_headers(resp):
+        resp.headers["X-Content-Type-Options"] = "nosniff"
+        resp.headers["X-Frame-Options"] = "DENY"
+        if is_prod:
+            resp.headers["Strict-Transport-Security"] = "max-age=31536000; includeSubDomains"
+        return resp
+
     from .blueprints.main.routes import bp as main_bp
     from .blueprints.auth.routes import bp as auth_bp
     from .blueprints.student.routes import bp as student_bp
     from .blueprints.sme.routes import bp as sme_bp
     from .blueprints.admin.routes import bp as admin_bp
     from .blueprints.engagement.routes import bp as engagement_bp
+    from .blueprints.helpbot.routes import bp as helpbot_bp
+    from .cli import admin_run
 
     app.register_blueprint(main_bp)
     app.register_blueprint(auth_bp)
@@ -152,6 +183,8 @@ def create_app():
     app.register_blueprint(sme_bp, url_prefix="/sme")
     app.register_blueprint(engagement_bp, url_prefix="/engagements")
     app.register_blueprint(admin_bp, url_prefix=app.config["ADMIN_PREFIX"])
+    app.register_blueprint(helpbot_bp, url_prefix="/api/help")
+    app.cli.add_command(admin_run)
 
     @app.context_processor
     def inject_security_context():

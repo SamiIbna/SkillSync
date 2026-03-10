@@ -1,6 +1,7 @@
 from datetime import datetime
 
 from flask_login import UserMixin
+from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy import UniqueConstraint
 from werkzeug.security import check_password_hash, generate_password_hash
 
@@ -15,6 +16,9 @@ class User(UserMixin, db.Model):
     role = db.Column(db.String(20), nullable=False, default="student")
     is_active = db.Column(db.Boolean, nullable=False, default=True)
     is_banned = db.Column(db.Boolean, nullable=False, default=False)
+    terms_accepted = db.Column(db.Boolean, nullable=False, default=False)
+    terms_accepted_at = db.Column(db.DateTime, nullable=True)
+    terms_version = db.Column(db.String(32), nullable=False, default="")
     created_at = db.Column(db.DateTime, default=datetime.utcnow)
 
     student_profile = db.relationship("StudentProfile", backref="user", uselist=False)
@@ -32,7 +36,11 @@ class User(UserMixin, db.Model):
 
 @login_manager.user_loader
 def load_user(user_id):
-    return db.session.get(User, int(user_id))
+    try:
+        return db.session.get(User, int(user_id))
+    except SQLAlchemyError:
+        # Allows anonymous fallback during startup/migration issues.
+        return None
 
 
 class StudentProfile(db.Model):
@@ -200,3 +208,59 @@ class NewsletterSubscriber(db.Model):
     id = db.Column(db.Integer, primary_key=True)
     email = db.Column(db.String(255), unique=True, nullable=False, index=True)
     created_at = db.Column(db.DateTime, default=datetime.utcnow, nullable=False)
+
+
+class HelpArticle(db.Model):
+    id = db.Column(db.Integer, primary_key=True)
+    slug = db.Column(db.String(120), unique=True, nullable=False, index=True)
+    title = db.Column(db.String(200), nullable=False, index=True)
+    body = db.Column(db.Text, nullable=False)
+    audience = db.Column(db.String(20), nullable=False, default="all")
+    tags = db.Column(db.String(300), default="")
+    updated_at = db.Column(db.DateTime, default=datetime.utcnow, nullable=False)
+
+
+class ChatbotConversation(db.Model):
+    id = db.Column(db.Integer, primary_key=True)
+    user_id = db.Column(db.Integer, db.ForeignKey("user.id"), nullable=True, index=True)
+    created_at = db.Column(db.DateTime, default=datetime.utcnow, nullable=False)
+
+
+class ChatbotMessage(db.Model):
+    id = db.Column(db.Integer, primary_key=True)
+    conversation_id = db.Column(db.Integer, db.ForeignKey("chatbot_conversation.id"), nullable=False, index=True)
+    role = db.Column(db.String(20), nullable=False)
+    content = db.Column(db.Text, nullable=False)
+    meta_json = db.Column(db.Text, default="")
+    created_at = db.Column(db.DateTime, default=datetime.utcnow, nullable=False)
+
+
+class PasswordResetToken(db.Model):
+    __tablename__ = "password_reset_tokens"
+
+    id = db.Column(db.Integer, primary_key=True)
+    user_id = db.Column(db.Integer, db.ForeignKey("user.id", ondelete="CASCADE"), nullable=False, index=True)
+    token_hash = db.Column(db.String(64), unique=True, nullable=False, index=True)
+    created_at = db.Column(db.DateTime, default=datetime.utcnow, nullable=False)
+    expires_at = db.Column(db.DateTime, nullable=False, index=True)
+    used_at = db.Column(db.DateTime, nullable=True)
+    created_by_admin = db.Column(db.Boolean, default=False, nullable=False)
+    created_by_admin_id = db.Column(db.Integer, db.ForeignKey("user.id"), nullable=True)
+    requester_ip = db.Column(db.String(64), default="")
+
+    user = db.relationship("User", foreign_keys=[user_id])
+    created_by_admin_user = db.relationship("User", foreign_keys=[created_by_admin_id])
+
+
+class AdminAlert(db.Model):
+    __tablename__ = "admin_alerts"
+
+    id = db.Column(db.Integer, primary_key=True)
+    dedupe_key = db.Column(db.String(200), unique=True, nullable=False, index=True)
+    severity = db.Column(db.String(20), nullable=False, default="info")
+    title = db.Column(db.String(120), nullable=False)
+    message = db.Column(db.String(255), nullable=False)
+    link = db.Column(db.String(255), default="")
+    is_resolved = db.Column(db.Boolean, nullable=False, default=False)
+    created_at = db.Column(db.DateTime, default=datetime.utcnow, nullable=False)
+    updated_at = db.Column(db.DateTime, default=datetime.utcnow, nullable=False, onupdate=datetime.utcnow)

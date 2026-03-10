@@ -6,7 +6,9 @@ from flask import Blueprint, abort, current_app, flash, redirect, render_templat
 from flask_login import current_user, login_user, logout_user
 
 from ...extensions import db
-from ...models import Application, Certificate, Project, Setting, User
+from ...models import AdminAlert, Application, Certificate, Project, Setting, User
+from ...services.admin_automation import run_admin_automations
+from ...services.password_reset import create_reset_token
 from ...utils.auth import admin_required
 
 bp = Blueprint("admin", __name__, template_folder="templates")
@@ -114,6 +116,15 @@ def dashboard():
             }
         )
 
+    severity_rank = {"danger": 0, "warning": 1, "info": 2}
+    alerts = (
+        AdminAlert.query.filter_by(is_resolved=False)
+        .order_by(AdminAlert.created_at.asc())
+        .limit(50)
+        .all()
+    )
+    alerts = sorted(alerts, key=lambda a: (severity_rank.get((a.severity or "").lower(), 3), a.created_at))
+
     return render_template(
         "admin/dashboard.html",
         total_users=total_users,
@@ -124,7 +135,27 @@ def dashboard():
         banned_users=banned_users,
         ai_enabled=ai_enabled,
         cert_rows=cert_rows,
+        alerts=alerts[:20],
     )
+
+
+@bp.post("/alerts/<int:alert_id>/resolve")
+@admin_required
+def resolve_alert(alert_id: int):
+    alert = AdminAlert.query.get_or_404(alert_id)
+    alert.is_resolved = True
+    alert.updated_at = datetime.utcnow()
+    db.session.commit()
+    flash("Alert resolved.", "success")
+    return redirect(url_for("admin.dashboard"))
+
+
+@bp.post("/automations/run")
+@admin_required
+def run_automations():
+    summary = run_admin_automations()
+    flash(f"Automation run complete. Active alerts: {summary['alerts_active']}", "success")
+    return redirect(url_for("admin.dashboard"))
 
 
 @bp.get("/users")
@@ -166,6 +197,20 @@ def edit_user_post(user_id: int):
     db.session.commit()
     flash("User details updated.", "success")
     return redirect(url_for("admin.users"))
+
+
+@bp.post("/users/<int:user_id>/reset-password-link")
+@admin_required
+def admin_generate_reset_link(user_id: int):
+    user = User.query.get_or_404(user_id)
+
+    raw = create_reset_token(
+        user=user,
+        created_by_admin_id=current_user.id,
+        requester_ip=request.remote_addr or "",
+    )
+    reset_link = url_for("auth.reset_password", token=raw, _external=True)
+    return render_template("admin/reset_link.html", user=user, reset_link=reset_link)
 
 
 @bp.post("/users/<int:user_id>/ban")
