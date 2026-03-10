@@ -16,12 +16,16 @@
     <h2 class="h6">Required Skills</h2>
     <p class="mb-0">{{ project.required_skills or 'Not specified' }}</p>
     <hr>
-    <div class="d-flex justify-content-between align-items-center">
-      <div><strong>Your Match:</strong> {{ score }}%</div>
-      <span class="badge bg-dark">{{ score }}%</span>
-    </div>
-    {% if common %}
-      <div class="small text-muted mt-2">Matched skills: {{ common|join(', ') }}</div>
+    {% if ai_enabled %}
+      <div class="d-flex justify-content-between align-items-center">
+        <div><strong>Your Match:</strong> {{ score }}%</div>
+        <span class="badge bg-dark">{{ score }}%</span>
+      </div>
+      {% if common %}
+        <div class="small text-muted mt-2">Matched skills: {{ common|join(', ') }}</div>
+      {% endif %}
+    {% else %}
+      <div class="alert alert-secondary mb-0">AI matching is currently disabled by admin.</div>
     {% endif %}
   </div>
 </div>
@@ -31,6 +35,7 @@
   <a class="btn btn-outline-dark" href="{{ url_for('student.applications') }}">View My Applications</a>
 {% else %}
   <form method="post" action="{{ url_for('student.apply', project_id=project.id) }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
     <button class="btn btn-dark" type="submit">Apply</button>
   </form>
 {% endif %}

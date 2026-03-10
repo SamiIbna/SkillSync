@@ -9,6 +9,7 @@
       <th>Project</th>
       <th>Status</th>
       <th>Applied</th>
+      <th>Workflow</th>
       <th>Certificate</th>
     </tr>
   </thead>
@@ -19,6 +20,14 @@
         <td><span class="badge bg-dark">{{ a.status }}</span></td>
         <td class="text-muted small">{{ a.created_at.strftime('%Y-%m-%d') }}</td>
         <td>
+          {% set e = engagements.get(a.id) %}
+          {% if e %}
+            <a href="{{ url_for('engagement.view', engagement_id=e.id) }}">Open</a>
+          {% else %}
+            <span class="text-muted small">Locked</span>
+          {% endif %}
+        </td>
+        <td>
           {% if a.status == 'completed' %}
             <a href="{{ url_for('student.certificate', application_id=a.id) }}">View</a>
           {% else %}
@@ -27,7 +36,7 @@
         </td>
       </tr>
     {% else %}
-      <tr><td colspan="4" class="text-muted">No applications yet.</td></tr>
+      <tr><td colspan="5" class="text-muted">No applications yet.</td></tr>
     {% endfor %}
   </tbody>
 </table>

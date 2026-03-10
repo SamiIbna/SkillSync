@@ -4,6 +4,7 @@
 <h1 class="h4 mb-3">{% if project %}Edit Project{% else %}Create Project{% endif %}</h1>
 
 <form method="post" action="{% if project %}{{ url_for('sme.project_edit_post', project_id=project.id) }}{% else %}{{ url_for('sme.project_new_post') }}{% endif %}">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
   <div class="mb-3">
     <label class="form-label">Title *</label>
     <input class="form-control" name="title" value="{{ project.title if project else '' }}" required>
@@ -27,6 +28,10 @@
       </select>
     </div>
     <div class="col-md-4">
+      <label class="form-label">Location</label>
+      <input class="form-control" name="location" value="{{ project.location if project else '' }}" placeholder="e.g. London">
+    </div>
+    <div class="col-md-4">
       <label class="form-label">Duration</label>
       <input class="form-control" name="duration" value="{{ project.duration if project else '' }}">
     </div>
@@ -36,17 +41,12 @@
     </div>
   </div>
 
-  {% if project %}
-    <div class="mb-3">
-      <label class="form-label">Status</label>
-      <select class="form-select" name="status">
-        <option value="open" {% if project.status=='open' %}selected{% endif %}>Open</option>
-        <option value="closed" {% if project.status=='closed' %}selected{% endif %}>Closed</option>
-      </select>
-    </div>
-  {% endif %}
-
   <button class="btn btn-dark" type="submit">Save</button>
+  {% if project and project.status in ['draft', 'rejected', 'open'] %}
+    <button class="btn btn-outline-dark" type="submit" formaction="{{ url_for('sme.project_submit', project_id=project.id) }}" formmethod="post">
+      Submit for review
+    </button>
+  {% endif %}
   <a class="btn btn-outline-dark" href="{{ url_for('sme.projects') }}">Cancel</a>
 </form>
 {% endblock %}

@@ -1,0 +1,89 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="section">
+  <div class="container" style="padding: 24px 0 60px;">
+    <div class="verify-card">
+
+      {% if status == "valid" %}
+        <div class="verify-badge verify-badge--valid">Verified</div>
+        <h1 class="verify-title">Certificate is valid</h1>
+        <p class="muted">This certificate was issued by SkillSync and is confirmed in our records.</p>
+
+      {% elif status == "revoked" %}
+        <div class="verify-badge verify-badge--revoked">Revoked</div>
+        <h1 class="verify-title">Certificate has been revoked</h1>
+        <p class="muted">This certificate exists, but it is no longer valid.</p>
+
+      {% else %}
+        <div class="verify-badge verify-badge--notfound">Not found</div>
+        <h1 class="verify-title">Certificate not found</h1>
+        <p class="muted">We couldn't find this certificate ID in SkillSync records.</p>
+      {% endif %}
+
+      <div class="verify-meta">
+        <div class="meta-item">
+          <div class="meta-label">Certificate ID</div>
+          <div class="meta-value">{{ certificate_id }}</div>
+        </div>
+
+        {% if cert %}
+        <div class="meta-item">
+          <div class="meta-label">Issued</div>
+          <div class="meta-value">{{ cert.issued_at.strftime("%d %b %Y") }}</div>
+        </div>
+        {% endif %}
+      </div>
+
+      {% if cert %}
+      <div class="verify-details">
+        <div class="detail-row">
+          <div class="detail-label">Student</div>
+          <div class="detail-value">{{ details.student_name }}</div>
+        </div>
+        <div class="detail-row">
+          <div class="detail-label">Project</div>
+          <div class="detail-value">{{ details.project_title }}</div>
+        </div>
+        <div class="detail-row">
+          <div class="detail-label">Verified SME</div>
+          <div class="detail-value">{{ details.sme_name }}</div>
+        </div>
+
+        {% if details.category %}
+        <div class="detail-row">
+          <div class="detail-label">Category</div>
+          <div class="detail-value">{{ details.category }}</div>
+        </div>
+        {% endif %}
+
+        {% if details.duration %}
+        <div class="detail-row">
+          <div class="detail-label">Duration</div>
+          <div class="detail-value">{{ details.duration }}</div>
+        </div>
+        {% endif %}
+
+        {% if details.rating %}
+        <div class="detail-row">
+          <div class="detail-label">Rating</div>
+          <div class="detail-value">{{ details.rating }}/5</div>
+        </div>
+        {% endif %}
+      </div>
+
+      {% if status == "revoked" and cert.revoked_reason %}
+        <div class="alert">
+          <strong>Revocation reason:</strong> {{ cert.revoked_reason }}
+        </div>
+      {% endif %}
+      {% endif %}
+
+      <div class="verify-actions">
+        <a class="btn btn--primary" href="{{ url_for('main.verify_form') }}">Verify another</a>
+        <a class="btn btn--secondary" href="{{ url_for('main.home') }}">Back to home</a>
+      </div>
+
+    </div>
+  </div>
+</section>
+{% endblock %}
