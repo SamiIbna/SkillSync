@@ -7,7 +7,6 @@ from sqlalchemy import func
 from sqlalchemy.exc import IntegrityError
 from werkzeug.utils import secure_filename
 
-from ...ai.lmstudio import chat
 from ...decorators import role_required
 from ...extensions import db, limiter
 from ...models import Application, Certificate, Engagement, Notification, Project, Setting, StudentProfile, User
@@ -364,14 +363,6 @@ def applications():
     return render_template("student/applications.html", applications=apps, apps=apps, engagements=engagements)
 
 
-@bp.get("/notifications")
-@login_required
-@role_required("student")
-def notifications():
-    notes = Notification.query.filter_by(user_id=current_user.id).order_by(Notification.created_at.desc()).all()
-    return render_template("student/notifications.html", notes=notes)
-
-
 @bp.get("/certificate/<int:application_id>")
 @login_required
 @role_required("student")
@@ -417,33 +408,6 @@ def certificate(application_id: int):
     )
 
 
-@bp.get("/ai/skills")
-@login_required
-@role_required("student")
-def ai_skills():
-    return render_template("student/ai_skills.html")
-
-
-@bp.post("/ai/skills")
-@login_required
-@role_required("student")
-@limiter.limit("10 per minute")
-def ai_skills_post():
-    text = _safe_text(request.form.get("cv_text", ""), 20000)
-    setting = db.session.get(Setting, "ai_matching_enabled")
-    ai_enabled = (setting.value.lower() == "true") if setting else True
-    if not ai_enabled:
-        flash("AI features are currently disabled by admin.", "warning")
-        return render_template("student/ai_skills.html", output="", cv_text=text)
-    if not text:
-        flash("Please paste CV text first.", "warning")
-        return render_template("student/ai_skills.html", output="", cv_text=text)
-
-    try:
-        out = chat(text)
-    except Exception:
-        out = "- Python\n- Flask\n- SQL\n- HTML/CSS\n- Git\n\n(AI server not available - showing sample output)"
-    return render_template("student/ai_skills.html", output=out, cv_text=text)
 
 
 

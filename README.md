@@ -1,150 +1,171 @@
 # SkillSync
 
-SkillSync is a Flask web app that connects university students with SMEs through short, skills-based micro-internships.
+SkillSync is a Flask app for student and SME micro-internships. The current codebase includes separate student, SME, admin, engagement, and helpbot flows, plus certificate verification and password reset support.
 
-## What It Does
-
-- Student and SME registration/login
-- Public project browsing
-- Student dashboard, project matching, applications, notifications, certificates
-- SME dashboard, project posting, applicant review, feedback
-- Admin dashboard for user/project moderation
-- Optional local AI integration (LM Studio) for CV skill extraction
-
-## Tech Stack
+## Stack
 
 - Python 3.12
 - Flask 3
 - Flask-Login
-- Flask-SQLAlchemy (SQLite by default)
+- Flask-SQLAlchemy
+- Flask-Migrate / Alembic
+- Flask-WTF / CSRF
 - Flask-Limiter
-- Jinja2 templates + custom CSS/JS
+- Jinja templates + custom CSS/JS
 
-## Project Structure
+## Runtime Entry Points
 
-```text
-app/
-  blueprints/
-    auth/
-    main/
-    student/
-    sme/
-    admin/
-  templates/
-  static/
-  models.py
-  __init__.py
-run.py
-requirements.txt
-.env
-```
+- Local dev: [`run.py`](run.py)
+- WSGI / production entrypoint: [`wsgi.py`](wsgi.py)
+- Gunicorn config: [`gunicorn.conf.py`](gunicorn.conf.py)
 
-## Quick Start (Windows / PowerShell)
+The app uses an app factory in [`app/__init__.py`](app/__init__.py).
 
-1. Create and activate virtual environment
+## Main App Areas
+
+- `app/blueprints/main`: home page, public projects, legal pages, newsletter, certificate verification
+- `app/blueprints/auth`: login, registration, logout, forgot/reset password, account deletion
+- `app/blueprints/student`: student dashboard, profile, CV upload, matching, applications, certificates
+- `app/blueprints/sme`: SME dashboard, company profile, project posting, applicant review, feedback
+- `app/blueprints/admin`: separate admin login and moderation dashboard
+- `app/blueprints/engagement`: selected-project workflow, chat, attachments, completion, certificate request
+- `app/blueprints/helpbot`: help assistant API endpoints
+
+## Local Setup
+
+1. Create a virtual environment and install dependencies.
 
 ```powershell
 py -3.12 -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -r requirements.txt
 ```
 
-2. Configure environment
+2. Copy [`env.example`](env.example) to `.env` and edit local values.
 
-Create `.env` in project root. Example:
-
-```env
-SECRET_KEY=dev-secret-change-me
-ADMIN_PATH=_control-panel-9f3a
-ADMIN_PREFIX=/_control-panel-9f3a
-ADMIN_KEY=replace-with-your-own-secret
-ADMIN_REQUIRE_KEY=1
-ADMIN_ALLOWED_IPS=
-DATABASE_URL=sqlite:///skillsync.db
-LMSTUDIO_BASE_URL=http://127.0.0.1:1234
-LMSTUDIO_CHAT_ENDPOINT=/v1/chat/completions
-LMSTUDIO_MODEL=local-model
-STORAGE_PROVIDER=local
-S3_BUCKET=
-S3_REGION=us-east-1
-MAX_CONTENT_LENGTH=5242880
-CV_MAX_FILE_BYTES=2097152
-CV_RETENTION_DAYS=180
-PER_PAGE=10
-RATELIMIT_STORAGE_URI=memory://
+```powershell
+Copy-Item env.example .env
 ```
 
-3. Run the app
+`.env` is for local development only. Do not commit real secrets.
+
+3. Apply database migrations.
+
+```powershell
+.\.venv\Scripts\python.exe -m flask --app wsgi:app db upgrade
+```
+
+4. Start the app.
 
 ```powershell
 .\.venv\Scripts\python.exe run.py
 ```
 
-App URL:
+Default local URL:
 
 - `http://127.0.0.1:5000/`
 
 ## Admin Access
 
-If `ADMIN_REQUIRE_KEY=1`, admin routes require both:\n\n- Admin user login\n- Valid admin key provided at login (or `X-ADMIN-KEY` header on admin requests)\n\nAdmin dashboard route:\n\n```text\nhttp://127.0.0.1:5000/_control-panel-9f3a/dashboard\n```
+Admin routes use a separate login flow from standard users.
 
-Hidden admin route path is configurable with:
+- Admin login: `http://127.0.0.1:5000/_control-panel/login`
+- Admin dashboard: `http://127.0.0.1:5000/_control-panel/dashboard`
 
-```env
-ADMIN_PATH=_control-panel-9f3a
-```
+The admin path is configurable with `ADMIN_PATH` and `ADMIN_PREFIX`. If `ADMIN_REQUIRE_KEY=1`, the admin login form also requires `ADMIN_KEY` and the admin session is time-limited by `ADMIN_SESSION_TTL_SECONDS`.
 
-The app also supports `ADMIN_PREFIX` for compatibility; if set, it overrides `ADMIN_PATH`.
+## Environment Variables
 
-## Demo Accounts (Local Dev)
+Common local settings are in [`env.example`](env.example). The full config surface is loaded in [`app/__init__.py`](app/__init__.py).
 
-If you seed users in your local database, example credentials used during development were:
+Core:
 
-- Student: `student.demo@skillsync.local` / `Student@12345`
-- SME: `sme.demo@skillsync.local` / `SME@12345`
-- Admin: `admin.demo@skillsync.local` / `Admin@12345`
+- `APP_ENV`
+- `SECRET_KEY`
+- `DATABASE_URL`
+- `TRUST_PROXY`
+- `SESSION_COOKIE_SAMESITE`
 
-Do not use these in production.
+Uploads and storage:
 
-## LM Studio Integration
+- `UPLOAD_FOLDER`
+- `MAX_CONTENT_LENGTH`
+- `CV_MAX_FILE_BYTES`
+- `CV_RETENTION_DAYS`
+- `PRIVATE_UPLOAD_DIR`
+- `CHAT_ALLOWED_EXTENSIONS`
+- `STORAGE_PROVIDER`
+- `S3_BUCKET`
+- `S3_REGION`
 
-Set:
+AI and helpbot:
 
-```env
-LMSTUDIO_BASE_URL=http://127.0.0.1:1234
-LMSTUDIO_CHAT_ENDPOINT=/v1/chat/completions
-LMSTUDIO_MODEL=local-model
-```
+- `LMSTUDIO_BASE_URL`
+- `LMSTUDIO_CHAT_ENDPOINT`
+- `LMSTUDIO_MODEL`
 
-Then start LM Studio local server and load a model. Skill extraction and AI endpoints will use this URL.
+Mail and password reset:
 
-## Security Notes
+- `SMTP_HOST`
+- `SMTP_PORT`
+- `SMTP_USERNAME`
+- `SMTP_PASSWORD`
+- `SMTP_USE_TLS`
+- `MAIL_FROM`
+- `MAIL_FROM_NAME`
+- `PASSWORD_RESET_TTL_MINUTES`
 
-- Do not commit real `.env` secrets.
-- Keep `ADMIN_KEY` strong and private.
-- Use `ADMIN_ALLOWED_IPS` in production.
-- Use HTTPS and secure cookies in deployed environments.
+Admin and moderation:
 
-## Common Issues
+- `ADMIN_PATH`
+- `ADMIN_PREFIX`
+- `ADMIN_REQUIRE_KEY`
+- `ADMIN_KEY`
+- `ADMIN_ALLOWED_IPS`
+- `ADMIN_SESSION_TTL_SECONDS`
+- `ADMIN_PENDING_PROJECT_HOURS`
+- `ADMIN_ENGAGEMENT_STALE_DAYS`
+- `ADMIN_SUBMITTED_WAIT_HOURS`
+- `ADMIN_CERTREQ_PENDING_HOURS`
+- `ADMIN_CERT_APPROVED_MISSING_HOURS`
 
-### 1) PowerShell blocks venv activation
+Pagination and rate limiting:
+
+- `PER_PAGE`
+- `RATELIMIT_STORAGE_URI`
+
+Observability:
+
+- `SENTRY_DSN`
+
+## Database and Migrations
+
+This repository already contains Alembic migrations under [`migrations/`](migrations).
 
 Use:
 
 ```powershell
-.\.venv\Scripts\python.exe run.py
+.\.venv\Scripts\python.exe -m flask --app wsgi:app db upgrade
 ```
 
-(or set process execution policy temporarily).
+Do not run `flask db init` on this repo unless you are intentionally replacing the existing migration setup.
 
-### 2) Admin route returns 403\n\nIf key gate is enabled, provide the admin key in the login form.\nYou can also send `X-ADMIN-KEY` for scripted/admin requests.\n\n### 3) First run after removing `db.create_all()`\n\nInitialize migrations and apply schema:\n\n```powershell\nflask db init\nflask db migrate -m "init"\nflask db upgrade\n```
+Fresh empty-database bootstrap has been verified against a brand-new SQLite database with the checked-in migration chain.
+
+## Tests and Verification
+
+Run:
+
+```powershell
+.\.venv\Scripts\python.exe -m pytest -q
+```
+
+The test suite uses an in-memory SQLite database configured in [`tests/conftest.py`](tests/conftest.py).
 
 ## Deployment Notes
 
-- `wsgi.py` and `gunicorn.conf.py` are included.
-- Replace SQLite with managed DB for production.
-- Set production-safe env vars and disable debug mode.
-
-## License
-
-For academic/project use unless otherwise specified by the repository owner.
-
+- `SECRET_KEY` must be set in production.
+- Replace SQLite with a managed database for real deployment.
+- Keep `instance/` writable for local/private upload storage unless storage is moved to S3.
+- Use `wsgi.py` with Gunicorn or another WSGI server for deployment.
+- `UPLOAD_FOLDER` stores CV files and `PRIVATE_UPLOAD_DIR` stores engagement/chat attachments.
+- `instance/skillsync.db` is not required in the repo. Fresh environments can create a new local SQLite file by running `flask db upgrade`.
