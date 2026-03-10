@@ -1,7 +1,9 @@
+import hmac
+import time
 from datetime import datetime
 
 from flask import Blueprint, abort, current_app, flash, redirect, render_template, request, session, url_for
-from flask_login import current_user, login_user
+from flask_login import current_user, login_user, logout_user
 
 from ...extensions import db
 from ...models import Application, Certificate, Project, Setting, User
@@ -31,8 +33,16 @@ def admin_login_post():
         flash("Admin account is inactive.", "warning")
         return redirect(url_for("admin.admin_login"))
 
+    if current_app.config.get("ADMIN_REQUIRE_KEY", False):
+        submitted_key = (request.form.get("admin_key") or "").strip()
+        expected_key = current_app.config.get("ADMIN_KEY", "")
+        if not expected_key or not hmac.compare_digest(submitted_key, expected_key):
+            flash("Invalid credentials", "danger")
+            return redirect(url_for("admin.admin_login"))
+
     login_user(user)
     session["admin_unlocked"] = True
+    session["admin_unlocked_at"] = int(time.time())
     return redirect(url_for("admin.dashboard"))
 
 
@@ -51,6 +61,21 @@ def admin_gate():
 
     if current_user.role != "admin" or getattr(current_user, "is_banned", False):
         abort(404)
+
+    if current_app.config.get("ADMIN_REQUIRE_KEY", False):
+        unlocked_at = session.get("admin_unlocked_at")
+        ttl_seconds = int(current_app.config.get("ADMIN_SESSION_TTL_SECONDS", 900))
+        try:
+            unlocked_age = int(time.time()) - int(unlocked_at)
+        except (TypeError, ValueError):
+            unlocked_age = ttl_seconds + 1
+
+        if session.get("admin_unlocked") is not True or unlocked_age > ttl_seconds:
+            session.pop("admin_unlocked", None)
+            session.pop("admin_unlocked_at", None)
+            logout_user()
+            flash("Admin session expired. Please log in again.", "warning")
+            return redirect(url_for("admin.admin_login"))
 
 
 @bp.get("/")
@@ -169,20 +194,6 @@ def unban_user(user_id: int):
     return redirect(url_for("admin.users"))
 
 
-@bp.post("/users/<int:user_id>/toggle-active")
-@admin_required
-def toggle_active(user_id: int):
-    if user_id == current_user.id:
-        flash("You cannot deactivate your own account.", "warning")
-        return redirect(url_for("admin.users"))
-
-    user = User.query.get_or_404(user_id)
-    user.is_active = not user.is_active
-    db.session.commit()
-    flash("User status updated.", "success")
-    return redirect(url_for("admin.users"))
-
-
 @bp.post("/users/<int:user_id>/promote")
 @bp.post("/users/<int:user_id>/make-admin")
 @admin_required
@@ -244,16 +255,6 @@ def reject_project(project_id: int):
     return redirect(url_for("admin.projects", status="pending"))
 
 
-@bp.post("/projects/<int:project_id>/close")
-@admin_required
-def close_project(project_id: int):
-    project = Project.query.get_or_404(project_id)
-    project.status = "rejected"
-    db.session.commit()
-    flash("Project closed.", "success")
-    return redirect(url_for("admin.projects", status="pending"))
-
-
 @bp.route("/settings", methods=["GET", "POST"])
 @admin_required
 def settings():
@@ -297,19 +298,3 @@ def unrevoke_certificate(certificate_id: int):
     flash("Certificate restored.", "success")
     return redirect(url_for("admin.dashboard"))
 
-
-@bp.get("/demo-create-cert")
-@admin_required
-def demo_create_cert():
-    existing = Certificate.query.filter_by(certificate_code="SS-2026-000173").first()
-    if existing:
-        return f"Already exists: /verify/{existing.certificate_code}"
-
-    app_item = Application.query.order_by(Application.created_at.desc()).first()
-    if not app_item:
-        return "No application exists yet. Create one application first, then retry."
-
-    cert = Certificate(application_id=app_item.id, certificate_code="SS-2026-000173")
-    db.session.add(cert)
-    db.session.commit()
-    return f"Created: /verify/{cert.certificate_code}"

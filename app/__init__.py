@@ -73,9 +73,6 @@ def create_app():
     app.config["MAX_CONTENT_LENGTH"] = int(os.environ.get("MAX_CONTENT_LENGTH", 5 * 1024 * 1024))
     app.config["CV_MAX_FILE_BYTES"] = int(os.environ.get("CV_MAX_FILE_BYTES", 2 * 1024 * 1024))
     app.config["CV_RETENTION_DAYS"] = int(os.environ.get("CV_RETENTION_DAYS", 180))
-    app.config["CHAT_UPLOAD_FOLDER"] = os.environ.get(
-        "CHAT_UPLOAD_FOLDER", os.path.join(app.static_folder, "uploads")
-    )
     app.config["PRIVATE_UPLOAD_DIR"] = os.environ.get(
         "PRIVATE_UPLOAD_DIR", os.path.join(app.instance_path, "private_chat_uploads")
     )
@@ -106,7 +103,6 @@ def create_app():
     app.config["RATELIMIT_STORAGE_URI"] = os.environ.get("RATELIMIT_STORAGE_URI", "memory://")
 
     os.makedirs(app.config["UPLOAD_FOLDER"], exist_ok=True)
-    os.makedirs(app.config["CHAT_UPLOAD_FOLDER"], exist_ok=True)
     os.makedirs(app.config["PRIVATE_UPLOAD_DIR"], exist_ok=True)
 
     if _as_bool(os.environ.get("TRUST_PROXY", "0"), False):

@@ -14,6 +14,11 @@
         <label>Password</label>
         <input class="input" name="password" type="password" required>
 
+        {% if admin_require_key %}
+        <label>Admin Key</label>
+        <input class="input" name="admin_key" type="password" autocomplete="one-time-code" required>
+        {% endif %}
+
         <button class="btn btn--primary" style="width:100%;" type="submit">Login</button>
       </form>
     </div>
